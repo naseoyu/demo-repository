@@ -68,7 +68,8 @@ def render_template_report(f: dict[str, Any]) -> str:
         + "\n\n이 값은 점 예측이며 신뢰구간이나 절감 효과를 의미하지 않습니다."
     )
     s8 = (
-        "분석 결과에 기반한 정성적 개선 방향을 제안합니다. 대안별 단가, 사용량, 계약 조건을 확보한 후 절감 효과를 정량 평가할 수 있습니다.\n"
+        "구체적인 절감 금액을 산출할 근거 데이터(단가, 사용량, 계약 조건 등)가 없으므로 정량적인 절감액은 제시하지 않고, "
+        "데이터에서 확인된 사실에 기반한 개선 방향만 제안합니다.\n"
         + _bullets([f"**{s['area']}**: {s['suggestion']} (근거: {s['basis']})" for s in f["suggestions"]])
     )
     s9 = _bullets(f["limitations"] + f["warnings"])

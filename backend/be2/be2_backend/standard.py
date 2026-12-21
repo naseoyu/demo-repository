@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import math
+from datetime import date, datetime
 from pathlib import PurePosixPath
 from zipfile import ZipFile
 
@@ -18,7 +19,6 @@ from .usage import OperatorConditions
 SETTINGS = '1_기본설정_및_안내'
 COSTS = '2_25개항목_입력양식'
 KEYS = 'center_name cooling_mode start_date duration_months it_capacity_kw utilization_rate design_pue kepco_tariff resident_staff dia_bandwidth_gbps'.split()
-COMPACT_KEYS = 'it_capacity_kw utilization_rate design_pue kepco_tariff resident_staff'.split()
 TARIFFS = {str(n): f'KEPCO_OPT_{n}' for n in (1, 2, 3)}
 LABELS = ('전력료|인터넷 전용 회선비|발전기 연료비|식수용 상수도비|냉각용 공업용수비|GPU 감가상각비|'
           '데이터센터 구축비|Fit-out 공사비|액체냉각 구축비|인건비|시설 운영 외주비|네트워크 운영 외주비|'
@@ -56,7 +56,7 @@ def read_template(data):
                     check(b'<!DOCTYPE' not in xml and b'<!ENTITY' not in xml, '지원하지 않는 XML입니다.')
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
         try:
-            # 신규 양식은 센터 전용 5행, 기존 양식은 10행. 비용 행 위치는 동일하다.
+            # 최종 구축자용 양식: 기본설정 10행(A12:F21), 비용 25행(A5:H29).
             settings = list(book[SETTINGS].iter_rows(min_row=12, max_row=21, max_col=6, values_only=True))
             rows = list(book[COSTS].iter_rows(min_row=5, max_row=29, max_col=8, values_only=True))
         finally:
@@ -66,12 +66,8 @@ def read_template(data):
     except Exception as exc:
         raise IntakeError('INVALID_STANDARD', '구축자 25개 항목 표준 XLSX 양식을 사용하세요.') from exc
     keys = [r[0] for r in settings]
-    legacy = keys == KEYS
-    compact = keys[:5] == COMPACT_KEYS and not any(key in KEYS for key in keys[5:])
-    check((legacy or compact) and len(rows) == 25, '표준 양식의 센터 기본설정 5행과 비용 25개 행을 확인하세요.')
-    # 웹과 중복되는 기존 설정은 읽지 않는다. 웹이 인프라 사양의 단일 기준이다.
-    config = {r[0]: r[2] for r in settings if r[0] in COMPACT_KEYS}
-    config['_power_reference'] = 'C16:C19' if legacy else 'C12:C15'
+    check(keys == KEYS and len(rows) == 25, '최종 구축자용 표준 양식의 기본설정 10행과 비용 25개 행을 확인하세요.')
+    config = {r[0]: r[2] for r in settings}
     tariff = config['kepco_tariff']
     # Excel 드롭다운은 숫자를 문자열로 저장할 수도 있다.
     if type(tariff) in (int, float) and tariff in (1, 2, 3):
@@ -86,13 +82,23 @@ def read_template(data):
     for n, row in enumerate(rows, 1):
         check((row[0], row[4], row[7]) == (n, LABELS[n-1], UNITS.get(n, '원/월')),
               f'입력양식 {n+4}행의 순번·항목명·단위를 확인하세요.')
-        # GPU 감가상각 기간은 화면에서 선택한다. 기존 G10도 사용하지 않는다.
-        if n != 6 and row[6] is not None:
+        if row[6] is not None:
             values[n] = number(row[6], f'G{n+4}', 1 if n == 18 else 10**12)
     return config, values
 
 
-def validate(config, values):
+def validate(config, values, inputs):
+    d = config['start_date']
+    if isinstance(d, datetime):
+        d = d.date()
+    expected = {'start_date': inputs.commencement_date.isoformat(), 'duration_months': inputs.usage_months,
+                'dia_bandwidth_gbps': inputs.dia_gbps,
+                'cooling_mode': 'AIR' if P.GPU_SYSTEMS[inputs.gpu_system_index-1].cooling == P.AIR else 'DLC'}
+    config['start_date'] = d.isoformat() if isinstance(d, date) else d
+    for key, val in expected.items():
+        check(config[key] == val, f'화면과 엑셀의 조건이 다릅니다. {key} 엑셀 값은 {str(config[key])[:40]}입니다.')
+    check(values.get(6, inputs.gpu_depreciation_years*12) == inputs.gpu_depreciation_years*12,
+          'GPU 내용연수(G10)는 화면 감가상각 기간(년) × 12개월과 일치해야 합니다.')
     for k in ['it_capacity_kw', 'utilization_rate', 'design_pue']:
         check(number(config[k], k, 1 if k == 'utilization_rate' else 10**6) > 0, k+' 값을 확인하세요.')
     if 1 not in values:
@@ -104,7 +110,7 @@ def validate(config, values):
 def standard_preview(name, data, body, store):
     inputs = body.model_inputs()
     config, values = read_template(data)
-    validate(config, values)
+    validate(config, values, inputs)
     model = compute(inputs)
     start = model.month_index(inputs.commencement_date)
     months = model.month_starts[start:start+inputs.usage_months]
@@ -129,7 +135,6 @@ def standard_preview(name, data, body, store):
                       body.model_dump(exclude_none=True), Prepared())
     session['files'][0].update(name=name, kind='xlsx', size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
     notices = [
-        '가동 시점, 분석 기간, GPU 사양·감가상각 기간, 냉각 방식과 회선 대역폭은 웹 입력조건을 적용합니다. 기존 엑셀의 중복 설정값은 사용하지 않습니다.',
         '표준 양식의 월 금액은 입력한 기간 동안 동일하게 적용합니다. 0원은 유지하며 공란의 추정값은 승인해야 반영됩니다.',
         '회선은 단가×Gbps, 식수는 상주 인원×50L/일과 하수도 단가, 공업용수는 IT용량×가동률 기반 냉각탑 보충량과 월 보정치, 제조사 유지보수는 GPU 구매액×연율÷12로 추정합니다. 별도 인상률은 적용하지 않습니다.',
         '센터 전체 입력액과 GPU 관련 비용을 구분합니다. 공란의 기존 GPU 배분 추정값은 센터 실측액과 구별해 확인하세요.',
@@ -167,7 +172,7 @@ def standard_preview(name, data, body, store):
                    basis={'summary': formulas[n], 'inputs_used': used}, assumptions=[formulas[n]])
         est['source'].update(file=name, scope='center' if n in (1, 4, 5) else 'dedicated',
                              sheet=SETTINGS if n == 1 else COSTS,
-                             reference=f"표준 양식 {config['_power_reference']}" if n == 1 else f'표준 양식 G{n+4}',
+                             reference='표준 양식 C16:C19' if n == 1 else f'표준 양식 G{n+4}',
                              verification='일반용 고압B 모의 요금' if n == 1 else '단가 환산 추정')
     for status in ('estimated', 'policy_excluded', 'unavailable', 'not_applicable'):
         session['estimate_summary'][status] = sum(e['calculation_status'] == status for e in session['estimates'])

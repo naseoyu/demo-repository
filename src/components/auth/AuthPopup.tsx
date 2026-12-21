@@ -251,7 +251,34 @@ export const AuthPopup: React.FC<AuthPopupProps> = ({
               {(['operator', 'tenant'] as const).map((type) => {
                 const meta = USER_ACCOUNT_TYPE_META[type];
                 const isSelected = accountType === type;
-                const Icon = type === 'operator' ? Building2 : Cpu;
+                const isOperatorCard = type === 'operator';
+                const Icon = isOperatorCard ? Building2 : Cpu;
+
+                const cardClasses = isOperatorCard
+                  ? isSelected
+                    ? 'border-purple-800 bg-purple-50/70 ring-1 ring-purple-800'
+                    : 'border-purple-300/80 bg-white hover:border-purple-500 hover:bg-purple-50/30'
+                  : isSelected
+                    ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600'
+                    : 'border-emerald-200/80 bg-white hover:border-emerald-400 hover:bg-emerald-50/30';
+
+                const iconBoxClasses = isOperatorCard
+                  ? isSelected
+                    ? 'bg-purple-800 text-white'
+                    : 'bg-purple-100 text-purple-800'
+                  : isSelected
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-100 text-emerald-600';
+
+                const checkClasses = isSelected
+                  ? isOperatorCard
+                    ? 'text-purple-800'
+                    : 'text-emerald-600'
+                  : 'text-slate-300';
+
+                const titleColor = isOperatorCard ? 'text-purple-900' : 'text-emerald-700';
+                const headingColor = isOperatorCard ? 'text-purple-800' : 'text-emerald-600';
+
                 return (
                   <button
                     key={type}
@@ -260,33 +287,23 @@ export const AuthPopup: React.FC<AuthPopupProps> = ({
                     aria-checked={isSelected}
                     disabled={isSubmitting}
                     onClick={() => setAccountType(type)}
-                    className={`w-full h-full flex flex-col justify-between text-left p-3 rounded-[10px] border transition-all cursor-pointer disabled:opacity-60 ${
-                      isSelected
-                        ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
-                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
-                    }`}
+                    className={`w-full h-full flex flex-col justify-between text-left p-3 rounded-[10px] border transition-all cursor-pointer disabled:opacity-60 ${cardClasses}`}
                   >
                     <div className="w-full">
                       <div className="flex items-center justify-between gap-1.5 mb-2">
                         <div
-                          className={`w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 ${
-                            isSelected
-                              ? 'bg-[#2563EB] text-white'
-                              : 'bg-slate-200/80 text-slate-600'
-                          }`}
+                          className={`w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 transition-colors ${iconBoxClasses}`}
                         >
                           <Icon className="w-3.5 h-3.5" />
                         </div>
                         <CheckCircle2
-                          className={`w-4 h-4 shrink-0 ${
-                            isSelected ? 'text-[#2563EB]' : 'text-slate-300'
-                          }`}
+                          className={`w-4 h-4 shrink-0 ${checkClasses}`}
                         />
                       </div>
-                      <div className="text-xs font-bold text-[#172033] leading-snug">
+                      <div className={`text-xs font-bold leading-snug ${titleColor}`}>
                         {meta.registerTitle}
                       </div>
-                      <div className="text-[11px] font-semibold text-[#2563EB] mt-0.5 leading-snug">
+                      <div className={`text-[11px] font-semibold mt-0.5 leading-snug ${headingColor}`}>
                         {meta.startHeading}
                       </div>
                     </div>
@@ -393,7 +410,13 @@ export const AuthPopup: React.FC<AuthPopupProps> = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-[#2563EB] hover:bg-blue-700 disabled:bg-blue-400 rounded-[8px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          className={`w-full py-2.5 px-4 text-xs font-semibold text-white rounded-[8px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:bg-slate-300 disabled:cursor-not-allowed ${
+            mode === 'register' && accountType === 'operator'
+              ? 'bg-purple-800 hover:bg-purple-900'
+              : mode === 'register' && accountType === 'tenant'
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-[#2563EB] hover:bg-blue-700'
+          }`}
         >
           {isSubmitting ? (
             <>
