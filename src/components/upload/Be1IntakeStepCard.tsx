@@ -185,7 +185,7 @@ export const Be1IntakeStepCard: React.FC<Be1IntakeStepCardProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              PDF 문서를 업로드하거나 위 표준 샘플 문서를 선택하면 문서를 읽어 11대 비용 항목의 존재 여부를 자동으로 판별합니다.
+              표준 XLSX를 업로드하면 25개 비용 항목을 읽고 입력 금액과 추정이 필요한 항목을 구분합니다.
             </p>
 
             {step1Phase === 'error' && be1IntakeState.errorMessage && (
