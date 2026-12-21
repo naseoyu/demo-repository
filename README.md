@@ -15,16 +15,71 @@ LLM_MODE=auto: OpenAI 키·모델을 설정하면 실제 LLM을 쓰며, 미설�
 무료 인스턴스의 SQLite와 intake 세션은 재시작 시 사라질 수 있다. 민감한 실제 고객 문서를 올리기 전에 인증/접근 통제 및 데이터 보존 정책을 확인한다. Firebase 실회원 연동은 별도 서버 자격 증명 설정이 필요하므로 데모는 게스트로 진행한다. AI Studio 미리보기는 비공개로 유지한다.
 
 ## 로컬 실행
-Python 3.11+와 Node.js 설치 후:
-```bash
-python -m venv .venv
-# 가상환경 활성화 후
-pip install ./backend/be1 ./backend/be2
-python -m uvicorn demo_server:app --app-dir backend --port 8010
+Python 3.11+와 Node.js 22+가 필요합니다. 터미널 두 개를 저장소 루트에서 열고 BE를 먼저 켭니다.
+
+### 1) BE (터미널 1)
+Windows PowerShell:
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ./backend/be1 ./backend/be2
+.\.venv\Scripts\python.exe -m uvicorn demo_server:app --app-dir backend --port 8010
 ```
-다른 터미널에서:
+macOS / Linux:
 ```bash
-npm install
+python3 -m venv .venv
+.venv/bin/python -m pip install ./backend/be1 ./backend/be2
+.venv/bin/python -m uvicorn demo_server:app --app-dir backend --port 8010
+```
+http://127.0.0.1:8010/health 에서 `"status":"ok"`가 보이면 정상입니다. DB는 자동으로 만들어집니다.
+
+### 2) FE (터미널 2)
+```bash
+npm install --legacy-peer-deps
 npm run dev
 ```
-.env.example을 .env로 복사해 BE_API_BASE를 설정할 수 있다. 로컬 기본값은 http://127.0.0.1:8010.
+`--legacy-peer-deps`가 없으면 esbuild와 vite 버전 충돌(ERESOLVE)로 설치가 멈춥니다.
+
+브라우저에서 http://localhost:3000 을 엽니다. 종료는 각 터미널에서 Ctrl+C입니다. 두 번째 실행부터는 설치 명령을 건너뜁니다.
+
+BE 주소가 다르면 .env.example을 .env로 복사해 BE_API_BASE를 바꿉니다. 로컬 기본값은 http://127.0.0.1:8010 입니다. 로컬에서는 DEMO_API_TOKEN을 비워 둡니다. 지정하려면 BE와 FE 양쪽에 같은 값을 넣어야 합니다.
+
+## 데모 따라하기
+로그인과 OpenAI 키 없이 게스트로 진행합니다. 금액은 모두 기준 모델의 추정값이며 실제 결산 금액이 아닙니다.
+
+### 데모 A: 이용자 요금 견적
+1. 첫 화면에서 **분석 시작하기**를 누릅니다.
+2. **GPU·센터 이용자** 카드를 고르고 **이용 요금 견적으로 이동**을 누릅니다.
+3. **A센터 (공기냉각)** 을 고르고 아래 값을 입력합니다.
+
+| 항목 | 값 |
+|---|---|
+| AIDC 사용 시점 | 2026-10-01 |
+| 사용 기간 | 12개월 |
+| GPU System | 1_NVIDIA DGX H100 |
+| GPU System 개수 | 12 |
+| Storage 구축 용량 | 표준형 권장 스토리지 필요량 |
+| 인터넷전용회선(DIA) | 10 Gbps |
+| 목표 마진율(%) | 10 |
+
+4. **이용 요금 계산**을 누릅니다.
+
+정상 결과: 예상 총액 **2,621,034,464원**, 월평균 **218,419,539원** (기준 원가 2,382,758,604원 + 가산 238,275,860원)
+
+### 데모 B: 구축·운영자 비용 분석
+서류 없이 가상 센터로 진행합니다. 데모 A에 이어서 할 때는 페이지를 새로고침합니다.
+
+1. **분석 시작하기**를 누르고 **구축·운영자** 카드를 고른 뒤 **서류 업로드로 이동**을 누릅니다.
+2. **A센터 (공기냉각)** 을 고릅니다. 나머지 조건은 자동으로 채워집니다.
+3. GPU System 개수만 **12**로 바꾸고 **가상 센터 비용 분석 시작**을 누릅니다.
+4. 25개 항목의 추정값을 확인합니다. **추정 근거 보기**에서 계산 근거를 볼 수 있습니다.
+5. 맨 아래 **선택 내용을 확인했습니다**를 체크하고 **분석 진행**을 누릅니다. 체크해야 버튼이 켜집니다.
+6. 리포트가 나오면 **대시보드로 이동**을 누릅니다.
+
+정상 결과: 포함 비용 합계 **6,665,914,139원**, 추정값 25개 항목 반영, 최대 지출 항목은 GPU 시스템 감가상각비(70.1%)
+
+### 문제가 생기면
+| 증상 | 확인할 것 |
+|---|---|
+| 센터 목록이 안 나오거나 분석 서버에 연결할 수 없다고 나옴 | BE가 8010 포트에서 켜져 있는지, BE_API_BASE가 맞는지 |
+| "Demo API authentication required" | BE와 FE의 DEMO_API_TOKEN이 같은지 |
+| 채팅에서 OpenAI API 키 안내가 나옴 | 키가 없을 때의 정상 동작. 쓰려면 BE를 켜기 전에 OPENAI_API_KEY와 OPENAI_MODEL 환경 변수를 지정 |
