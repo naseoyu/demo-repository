@@ -192,7 +192,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
             구축자용 25개 항목 표준 XLSX 한 개를 끌어다 놓거나 선택하세요
           </h3>
           <p className="text-xs text-slate-500 text-center max-w-md mb-5 leading-relaxed">
-            최종 양식만 지원합니다. 기본설정 10개 행과 비용 25개 항목의 위치 및 단위를 유지해 주세요.
+            표준 양식의 센터 기본설정 5개 행과 비용 25개 항목의 위치·단위를 유지해 주세요. 기존 10행 양식도 지원합니다.
           </p>
 
           <button
