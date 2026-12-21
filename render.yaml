@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: naseoyu-demo-be
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DEMO_API_TOKEN
+        sync: false
+      - key: LLM_MODE
+        value: auto
+      - key: BE2_INLINE_WORKER
+        value: "true"

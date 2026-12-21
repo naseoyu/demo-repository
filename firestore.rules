@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptionalString(mapData, key, maxLen) {
+      return !(key in mapData) || (mapData[key] is string && mapData[key].size() <= maxLen);
+    }
+
+    function isOptionalBoundedList(mapData, key, maxLen) {
+      return !(key in mapData) || (mapData[key] is list && mapData[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'email', 'accountType', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.username is string
+        && data.username.size() >= 1
+        && data.username.size() <= 60
+        && data.email is string
+        && data.email.size() <= 120
+        && (!('accountType' in data) || (data.accountType is string && data.accountType.size() <= 20 && data.accountType in ['operator', 'tenant']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGpuSystemEntry(entry) {
+      return entry is map
+        && entry.keys().hasOnly([
+          'id',
+          'gpuSystemType',
+          'gpuConfig',
+          'gpuCoolingType',
+          'gpuCount'
+        ])
+        && isOptionalString(entry, 'id', 80)
+        && isOptionalString(entry, 'gpuSystemType', 120)
+        && isOptionalString(entry, 'gpuConfig', 120)
+        && isOptionalString(entry, 'gpuCoolingType', 120)
+        && isOptionalString(entry, 'gpuCount', 40);
+    }
+
+    function isValidAidcSpecs(specs) {
+      return specs is map
+        && specs.keys().hasOnly([
+          'commencementDate',
+          'usageDuration',
+          'usageEndDate',
+          'gpuSystemType',
+          'gpuConfig',
+          'gpuCoolingType',
+          'gpuCount',
+          'gpuSystems',
+          'storageCapacity',
+          'storagePerGpuRequirement',
+          'diaBandwidth',
+          'marginRate'
+        ])
+        && isOptionalString(specs, 'commencementDate', 100)
+        && isOptionalString(specs, 'usageDuration', 100)
+        && isOptionalString(specs, 'usageEndDate', 100)
+        && isOptionalString(specs, 'gpuSystemType', 120)
+        && isOptionalString(specs, 'gpuConfig', 120)
+        && isOptionalString(specs, 'gpuCoolingType', 120)
+        && isOptionalString(specs, 'gpuCount', 40)
+        && (
+          !('gpuSystems' in specs)
+          || (
+            specs.gpuSystems is list
+            && specs.gpuSystems.size() <= 20
+            && (
+              specs.gpuSystems.size() == 0
+              || isValidGpuSystemEntry(specs.gpuSystems[0])
+            )
+          )
+        )
+        && isOptionalString(specs, 'storageCapacity', 120)
+        && isOptionalString(specs, 'storagePerGpuRequirement', 120)
+        && isOptionalString(specs, 'diaBandwidth', 120)
+        && isOptionalString(specs, 'marginRate', 40);
+    }
+
+    function isValidDocumentsList(docs) {
+      return docs is list
+        && docs.size() <= 25
+        && (
+          docs.size() == 0
+          || (
+            docs[0] is map
+            && 'name' in docs[0]
+            && docs[0].name is string
+            && docs[0].name.size() <= 300
+          )
+        );
+    }
+
+    function isValidAnalysisResult(res) {
+      return res == null
+        || (
+          res is map
+          && res.keys().hasOnly([
+            'appliedScopeLabel',
+            'executiveSummary',
+            'keyMetrics',
+            'highlightedItemNumbers',
+            'itemInsights',
+            'documentInsights',
+            'recommendations',
+            'forecast25Data',
+            'generatedAt',
+            'modelUsed'
+          ])
+          && isOptionalString(res, 'appliedScopeLabel', 500)
+          && isOptionalString(res, 'executiveSummary', 5000)
+          && isOptionalString(res, 'generatedAt', 100)
+          && isOptionalString(res, 'modelUsed', 100)
+          && isOptionalBoundedList(res, 'keyMetrics', 20)
+          && isOptionalBoundedList(res, 'highlightedItemNumbers', 20)
+          && isOptionalBoundedList(res, 'itemInsights', 30)
+          && isOptionalBoundedList(res, 'documentInsights', 30)
+          && isOptionalBoundedList(res, 'recommendations', 20)
+          && (!('forecast25Data' in res) || res.forecast25Data == null || res.forecast25Data is map)
+        );
+    }
+
+    function isValidAnalysisHistory(data, userId, historyId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'runKey',
+          'sequenceNumber',
+          'title',
+          'memo',
+          'analysisRequest',
+          'timeframe',
+          'focusArea',
+          'aidcSpecs',
+          'documents',
+          'isAdditional',
+          'addedDocCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'runKey',
+          'sequenceNumber',
+          'title',
+          'memo',
+          'analysisRequest',
+          'timeframe',
+          'focusArea',
+          'aidcSpecs',
+          'documents',
+          'result',
+          'isAdditional',
+          'addedDocCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == historyId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.runKey is number
+        && data.runKey > 0
+        && data.sequenceNumber is int
+        && data.sequenceNumber >= 1
+        && data.sequenceNumber <= 100000
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.memo is string
+        && data.memo.size() <= 2000
+        && data.analysisRequest is string
+        && data.analysisRequest.size() <= 5000
+        && data.timeframe is string
+        && data.timeframe in ['all', '1y', '3y', '5y']
+        && data.focusArea is string
+        && data.focusArea in ['all', 'power', 'depreciation', 'opex_only', 'maintenance']
+        && isValidAidcSpecs(data.aidcSpecs)
+        && isValidDocumentsList(data.documents)
+        && (!('result' in data) || isValidAnalysisResult(data.result))
+        && data.isAdditional is bool
+        && data.addedDocCount is int
+        && data.addedDocCount >= 0
+        && data.addedDocCount <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (!('accountType' in existing()) || incoming().accountType == existing().accountType)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'accountType', 'updatedAt']);
+      allow delete: if false;
+
+      // Per-User Analysis Histories (Master Gate on parent /users/{userId})
+      match /histories/{historyId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidAnalysisHistory(incoming(), userId, historyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidAnalysisHistory(incoming(), userId, historyId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'memo',
+            'analysisRequest',
+            'timeframe',
+            'focusArea',
+            'aidcSpecs',
+            'documents',
+            'result',
+            'isAdditional',
+            'addedDocCount',
+            'runKey',
+            'sequenceNumber',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

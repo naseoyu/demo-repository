@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile storing display username and PII email restricted strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "User display name shown in the header and profile.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address (PII, owner-only read).",
+          "maxLength": 120
+        },
+        "accountType": {
+          "type": "string",
+          "description": "Account persona chosen at sign-up: operator (구축·운영자) or tenant (GPU·센터 이용자).",
+          "enum": ["operator", "tenant"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "username", "email", "createdAt", "updatedAt"]
+    },
+    "AnalysisHistory": {
+      "title": "AnalysisHistory",
+      "description": "Saved AI data center cost analysis snapshot owned by a specific user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "History entry ID matching the Firestore document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "runKey": {
+          "type": "number",
+          "description": "Analysis execution timestamp/key."
+        },
+        "sequenceNumber": {
+          "type": "integer",
+          "description": "Sequential run number for display (e.g., 001, 002)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Analysis title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "memo": {
+          "type": "string",
+          "description": "User request memo.",
+          "maxLength": 2000
+        },
+        "analysisRequest": {
+          "type": "string",
+          "description": "Custom LLM analysis prompt.",
+          "maxLength": 5000
+        },
+        "timeframe": {
+          "type": "string",
+          "description": "Analysis timeframe filter.",
+          "enum": ["all", "1y", "3y", "5y"]
+        },
+        "focusArea": {
+          "type": "string",
+          "description": "Analysis cost focus area filter.",
+          "enum": ["all", "power", "depreciation", "opex_only", "maintenance"]
+        },
+        "aidcSpecs": {
+          "type": "object",
+          "description": "AIDC infrastructure and operating specification object (including optional gpuCount, operator gpuSystems array, and tenant marginRate)."
+        },
+        "documents": {
+          "type": "array",
+          "description": "Metadata list of documents included in this analysis (max 25, without raw base64 PDFs)."
+        },
+        "result": {
+          "type": "object",
+          "description": "Structured analysis result object from the BE1 agent (or null if pending)."
+        },
+        "isAdditional": {
+          "type": "boolean",
+          "description": "Whether this run was an additional document analysis."
+        },
+        "addedDocCount": {
+          "type": "integer",
+          "description": "Number of newly added documents in an additional run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "runKey",
+        "sequenceNumber",
+        "title",
+        "memo",
+        "analysisRequest",
+        "timeframe",
+        "focusArea",
+        "aidcSpecs",
+        "documents",
+        "isAdditional",
+        "addedDocCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/histories/{historyId}": {
+      "schema": { "$ref": "#/entities/AnalysisHistory" },
+      "description": "Per-user persisted cost analysis history entries."
+    }
+  }
+}
