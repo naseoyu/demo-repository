@@ -70,7 +70,7 @@ function toDashboardResult(saved: any): CustomAnalysisResult {
     })),
     recommendations: (r.recommendations || []).map((x: any) => ({
       title: x.title,
-      impactEstimate: '절감액 미산출(근거 데이터 없음)',
+      impactEstimate: '정성적 개선 제안',
       actionDetail: `${x.details?.reason ?? ''} ${x.details?.action ?? ''}`.trim(),
     })),
     generatedAt: r.metadata?.generated_at,

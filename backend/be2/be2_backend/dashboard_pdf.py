@@ -132,12 +132,17 @@ def render_report(snapshot: DashboardSnapshot, revision: int) -> bytes:
         for item in result.documentInsights:
             story.append(paragraph(f'{item.documentName}  {item.detectedFocus}  {item.keyFindings}'))
         for rec in result.recommendations:
-            story.append(paragraph(f'{rec.title}  {rec.actionDetail}  {rec.impactEstimate}'))
+            impact = rec.impactEstimate
+            if impact.startswith('절감액 미산출'):
+                impact = '정성적 개선 제안'
+            story.append(paragraph(f'{rec.title}  {rec.actionDetail}  {impact}'))
         if result.be1Report:
             story.append(heading(result.be1Report.title))
             for block in result.be1Report.blocks:
                 for line in block.text.splitlines():
                     if line.strip():
+                        if line.startswith('- 절감 금액은 근거 데이터'):
+                            line = '- 위 제안은 비용 비중과 분석 결과에 기반한 정성적 개선 방향입니다. 대안별 조건을 확보한 후 절감 효과를 정량 평가할 수 있습니다.'
                         story.append(paragraph(line, 9))
     if not quote:
         story.extend([Spacer(1, 8), *forecast_section(snapshot)])

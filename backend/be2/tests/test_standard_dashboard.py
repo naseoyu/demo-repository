@@ -59,7 +59,7 @@ def test_standard(tmp_path):
     assert items[24]['cells'][0]['value'] == 100
 
 
-@pytest.mark.parametrize('change',[('H6','원/월'),('G10',48),('G22',8),('G7',-1),('G8','=100'),('E8','전력료')])
+@pytest.mark.parametrize('change',[('H6','원/월'),('G22',8),('G7',-1),('G8','=100'),('E8','전력료')])
 def test_bad_template(tmp_path, change):
     with pytest.raises(IntakeError):
         standard_preview('bad.xlsx', workbook(change), OperatorConditions(**BASE), IntakeStore(tmp_path))
@@ -106,6 +106,20 @@ def test_reject_bad_final(tmp_path, change):
         standard_preview('bad.xlsx', workbook(change), OperatorConditions(**BASE), IntakeStore(tmp_path))
 
 
-def test_reject_compact(tmp_path):
+@pytest.mark.parametrize('compact', [True, False])
+def test_web_conditions_source_of_truth(tmp_path, compact):
+    body = OperatorConditions(**{**BASE, 'commencementDate': '2027-01-01', 'usageDuration': '12개월',
+                                 'diaBandwidth': '10 Gbps', 'gpuDepreciationYears': 3})
+    data = standard_preview('sample.xlsx', workbook(('G10', 48), compact=compact), body, IntakeStore(tmp_path))
+    assert len(data['items']) == 25 and data['periods'] == [f'2027-{m:02d}' for m in range(1, 13)]
+    decisions = {e['estimate_id']: True for e in data['estimates']}
+    items = build_confirmed_dataset(data, decisions)['items']
+    assert items[1]['cells'][0]['value'] == 35000000
+    assert items[5]['cells'][0]['value'] == 216444444
+    assert items[8]['cells'][0]['value'] == 0
+
+
+@pytest.mark.parametrize('change', [('C15', 4), ('A16', 'design_pue'), ('G7', -1), ('E29', '오류')])
+def test_reject_bad_compact(tmp_path, change):
     with pytest.raises(IntakeError):
-        standard_preview('compact.xlsx', workbook(compact=True), OperatorConditions(**BASE), IntakeStore(tmp_path))
+        standard_preview('bad.xlsx', workbook(change, compact=True), OperatorConditions(**BASE), IntakeStore(tmp_path))
