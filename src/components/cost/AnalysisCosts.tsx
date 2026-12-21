@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AdvancedCostAnalytics } from './AdvancedCostAnalytics';
 import { DepreciationRatioPieChartCard } from './DepreciationRatioPieChartCard';
 import { MonthlyModelElectricity } from './MonthlyModelElectricity';
 import { FORECAST_25_ITEMS_META } from '../../data/costForecastData';
@@ -40,7 +41,7 @@ function RankingChart({title, rows, eok}: {title: string; rows: Ranking; eok: bo
       {rows.map(row => <li key={row.name} title={money(row.total,false)}>
         <div className="flex flex-wrap justify-between gap-x-2 mb-1"><span>{row.name}</span>
           <span className="font-medium tabular-nums">{money(row.total,eok)}</span></div>
-        <div className="bg-slate-100 rounded-full h-2 overflow-hidden">
+        <div className="bg-slate-100 rounded-full h-4 overflow-hidden">
           <div className="h-full rounded-full bg-indigo-500" style={{width:100*row.total/max+'%'}}/>
         </div>
       </li>)}
@@ -144,6 +145,7 @@ export function AnalysisCosts({costs, start, tenant = false}: {costs: Costs; sta
       <DepreciationRatioPieChartCard rows25={pieRows} periods={piePeriods} unitMode={eok?'eok':'won'} includeGpuDepreciation={includeGPU}/>
       <MonthlyModelElectricity costs={costs} eok={eok}/>
     </div>}
+    {!tenant && <AdvancedCostAnalytics costs={costs} start={start} includeGPU={includeGPU} eok={eok}/>}
     <div className="flex flex-wrap items-center justify-between gap-3 mt-7">
       <h3 className="font-semibold">항목별 비용 순위</h3>
       <Choices label="금액 구간" options={['전체','10억 초과','10억 이하','분리 보기']} value={band} choose={setBand}/>
