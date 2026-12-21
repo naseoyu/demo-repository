@@ -240,6 +240,10 @@ export const UploadPage: React.FC<UploadPageProps> = ({
     setErrorMessage(null);
     const files = Array.from(fileList);
     if (files.length === 0) return;
+    if (files.length !== 1 || !/\.xlsx$/i.test(files[0].name)) {
+      setErrorMessage('최종 구축자용 25개 항목 표준입력양식(.xlsx) 한 개만 업로드하세요.');
+      return;
+    }
 
     setIsReadingLocalFiles(true);
     try {
@@ -255,6 +259,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
       }
 
       if (validDocs.length > 0) {
+        onClearDocs();
         onAddDocs(validDocs);
         if (customTitleInput) {
           setPendingDocTitle('');
@@ -338,7 +343,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             {isTenant ? 'GPU·데이터센터 이용 요금 견적' : '분석할 데이터센터 서류와 요청 사항을 입력하세요'}
           </h1>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            {isTenant ? (TENANT_UI_PREVIEW ? '서류 없이 매월 1일 기준으로 이용 조건을 입력하세요.' : '서류 없이 매월 1일 기준으로 이용 조건과 원가 가산율을 입력하세요.') : '가상 A/B센터의 고정 사양으로 바로 시뮬레이션하거나, 실제 서류를 업로드해 맞춤 분석하세요.'}
+            {isTenant ? '서류 없이 매월 1일 기준으로 이용 조건을 입력하세요.' : '가상 A/B센터의 고정 사양으로 바로 시뮬레이션하거나, 최종 구축자용 25개 항목 표준 XLSX를 업로드해 분석하세요.'}
           </p>
         </div>
 
@@ -356,7 +361,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <button type="button" aria-pressed={!isVirtualOperator} onClick={() => onChangeAidcSpecs({...aidcSpecs, dataCenterId: undefined})}
               className={`rounded-xl border px-4 py-3 text-sm font-semibold ${!isVirtualOperator ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'}`}>
-              실제 서류 업로드로 분석
+              표준 입력 양식 업로드로 분석
             </button>
             {isVirtualOperator && <p className="text-xs text-slate-600">가상 센터 고정 사양 적용 · 서류 없이 계산 · GPU 구성 및 기간 수정 가능{uploadedDocs.length > 0 ? ' · 기존 첨부 파일은 이번 계산에 사용하지 않습니다.' : ''}</p>}
           </div>
@@ -365,8 +370,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".xlsx,.pdf,.csv,.docx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          multiple
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="hidden"
           onChange={handleFileInput}
         />

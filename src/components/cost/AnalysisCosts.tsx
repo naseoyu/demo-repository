@@ -1,5 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { breakdown, money, type Amount, type Band, type Costs } from '../../utils/analysisCosts';
+import { DepreciationRatioPieChartCard } from './DepreciationRatioPieChartCard';
+import { MonthlyModelElectricity } from './MonthlyModelElectricity';
+import { FORECAST_25_ITEMS_META } from '../../data/costForecastData';
+import { ForecastBarChartCard } from './ForecastBarChartCard';
+import { ForecastTableCard } from './ForecastTableCard';
+import { annualForecast, breakdown, money, type Amount, type Band, type Costs } from '../../utils/analysisCosts';
 
 function Choices<T extends string>({label, options, value, choose}: {
   label: string; options: readonly T[]; value: T; choose: (value: T) => void;
@@ -46,10 +51,20 @@ function RankingChart({title, rows, eok}: {title: string; rows: Ranking; eok: bo
 export function AnalysisCosts({costs, start, tenant = false}: {costs: Costs; start: string; tenant?: boolean}) {
   const [grouped, setGrouped] = useState(false);
   const [annual, setAnnual] = useState(false);
+  const [allForecastViews, setAllForecastViews] = useState(false);
   const [includeGPU, setGPU] = useState(true);
-  const [eok, setEok] = useState(false);
+  const [eok, setEok] = useState(true);
   const [band, setBand] = useState<Band>('전체');
   const view = useMemo(() => breakdown(costs,start,annual,grouped,includeGPU), [costs,start,annual,grouped,includeGPU]);
+  const forecasts = useMemo(() => tenant ? [] : [annualForecast(costs,start,false,includeGPU),annualForecast(costs,start,true,includeGPU)], [costs,start,includeGPU,tenant]);
+  const forecast = forecasts[grouped?1:0];
+  const pieView = useMemo(() => breakdown(costs,start,true,false,includeGPU), [costs,start,includeGPU]);
+  const piePeriods = pieView.trend.map((p,i) => ({key:String(i), label:p.label, months:pieView.monthly?p.months.length:0}));
+  const pieRows = pieView.rows.map((r,i) => ({
+    itemNumber: costs.items[i].item_number, name:r.name, total:r.total,
+    color:FORECAST_25_ITEMS_META.find(m=>m.itemNumber===costs.items[i].item_number)?.color || '#64748b',
+    values:Object.fromEntries(r.cells.map((c,j)=>[String(j),c.total])),
+  }));
   const max = Math.max(1,...view.trend.map(p => p.total));
   const fmt = (n: number) => money(n,eok);
   const hasData = view.trend.some(p => p.count);
@@ -85,6 +100,27 @@ export function AnalysisCosts({costs, start, tenant = false}: {costs: Costs; sta
       </dl>
       <p className="text-xs text-slate-600">분석 기간 합계에 포함된 금액입니다. 센터 전체 입력액에 GPU 배분율을 다시 적용하지 않습니다.</p>
     </section>}
+    {!tenant && forecast && <section className="space-y-5 my-6" aria-label="연차별 비용 전망">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold text-lg">연차별 운영 비용 전망</h3>
+          <button type="button" aria-pressed={allForecastViews} onClick={()=>setAllForecastViews(v=>!v)}
+            className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+            {allForecastViews?'선택한 항목·단위만 보기':'4종 전체 동시 보기'}
+          </button>
+        </div>
+        <p className="text-sm text-slate-600 mt-2">가동 시점(Y년)부터 12개월 단위로 합산한 입력 금액 및 승인 모델 추정액입니다. 선택한 분석 기간 내에서만 표시하며, 가동 전 비용은 Y-1로 분리합니다. 미입력·제외 칸은 합계에서 제외됩니다. 별도 시계열 예측 결과와는 구분됩니다.</p>
+      </div>
+      {(allForecastViews ? forecasts.flatMap((f,i)=>[{f,i,unit:'won' as const},{f,i,unit:'eok' as const}])
+        : [{f:forecast,i:grouped?1:0,unit:eok?'eok' as const:'won' as const}]).map(({f,i,unit})=>f &&
+          <div className="space-y-5" key={i+unit}>
+            <ForecastBarChartCard badgeText={`${i?'12개 통합 항목':'25개 비용 항목'} · ${unit==='eok'?'억 단위':'원 단위'}`} title="연차별 비용 전망 · 누적 막대그래프"
+              unitMode={unit} {...f} adaptiveAxis/>
+            <ForecastTableCard badgeText={`${i?'12개 통합 항목':'25개 비용 항목'} · ${unit==='eok'?'억 단위':'원 단위'}`} title="연차별 운영 비용 전망표"
+              unitMode={unit} {...f}/>
+          </div>
+        )}
+    </section>}
     {!tenant && <>
       <div className="flex flex-wrap gap-3 items-center justify-between mt-6">
         <h3 className="font-semibold">기간별 비용 추이</h3>
@@ -103,6 +139,11 @@ export function AnalysisCosts({costs, start, tenant = false}: {costs: Costs; sta
         </div>)}
       </div>
     </>}
+    {!tenant && <div className="space-y-5 mt-6">
+      <p className="text-xs text-slate-600">아래 차트는 입력 금액과 승인 추정액을 합산하며, 미입력·미승인 금액은 제외합니다.</p>
+      <DepreciationRatioPieChartCard rows25={pieRows} periods={piePeriods} unitMode={eok?'eok':'won'} includeGpuDepreciation={includeGPU}/>
+      <MonthlyModelElectricity costs={costs} eok={eok}/>
+    </div>}
     <div className="flex flex-wrap items-center justify-between gap-3 mt-7">
       <h3 className="font-semibold">항목별 비용 순위</h3>
       <Choices label="금액 구간" options={['전체','10억 초과','10억 이하','분리 보기']} value={band} choose={setBand}/>

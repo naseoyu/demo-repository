@@ -356,11 +356,6 @@ export function buildTenantDashboardBundle(quote: QuoteResult): {
     q.requestedItKw != null
       ? `${q.requestedItKw.toLocaleString('ko-KR')} kW`
       : '미제공';
-  const marginText = s.marginRate
-    ? s.marginRate.endsWith('%')
-      ? s.marginRate
-      : `${s.marginRate}%`
-    : '미지정';
   const isPreview = TENANT_UI_PREVIEW;
 
   const title = `${centerName} · ${s.gpuSystemType} ${s.gpuCount}개 · ${s.usageDuration}`.slice(
@@ -384,10 +379,10 @@ export function buildTenantDashboardBundle(quote: QuoteResult): {
 
   const executiveSummary = [
     `${centerName} 기준 ${s.gpuSystemType} ${s.gpuCount}개, 스토리지(${s.storageCapacity}), 전용 회선(${s.diaBandwidth}) 조건으로 ${s.usageDuration}(${s.commencementDate} 시작) 예상 이용 요금을 산출했습니다.`,
-    `전체 이용 기간 예상 요금은 ${formatWon(q.totalFee)}(월평균 ${formatWon(q.averageMonthlyFee)})이며, 예상 원가 ${formatWon(q.baseCost)}과 공급자 가산액 ${formatWon(q.markup)}(${marginText})으로 구성됩니다.`,
+    `전체 이용 기간 예상 요금은 ${formatWon(q.totalFee)}(월평균 ${formatWon(q.averageMonthlyFee)})입니다.`,
     q.requestedItKw != null
-      ? `요청 IT 전력은 ${itKwText}(센터 IT 용량 배분 비중 ${sharePct})이며, 아래 25개 세부·12개 통합 항목 표와 그래프는 예상 원가(${formatWon(q.baseCost)}) 기준의 비율 배분 전망입니다.`
-      : `아래 25개 세부·12개 통합 항목 표와 그래프는 예상 원가(${formatWon(q.baseCost)}) 기준의 비율 배분 전망입니다.`,
+      ? `요청 IT 전력은 ${itKwText}(센터 IT 용량 배분 비중 ${sharePct})입니다.`
+      : '',
     isPreview
       ? '※ 현재 값은 UI 미리보기용 예시 데이터이며 실제 백엔드 계약 요금이 아닙니다.'
       : '',
@@ -406,11 +401,6 @@ export function buildTenantDashboardBundle(quote: QuoteResult): {
       label: '월평균 예상 요금',
       value: formatWon(q.averageMonthlyFee),
       context: '전체 기간 기준 월평균 (실제 청구액과 상이 가능)',
-    },
-    {
-      label: '예상 원가 / 공급자 가산액',
-      value: formatWon(q.baseCost),
-      context: `가산액 ${formatWon(q.markup)} (${marginText}${isPreview ? ' · 예시' : ''})`,
     },
     {
       label: '요청 IT 전력 / 배분 비중',

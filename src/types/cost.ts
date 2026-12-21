@@ -131,6 +131,7 @@ export interface Be1AnalysisReport {
   estimatesApplied: string[];
   costs?: {
     scopeTotals?: Record<string, number>;
+    annualForecast?: ConfirmedAnnualForecast | null;
     periods: {period: string; actual: number; approved_estimate: number; total: number; included_items: number}[];
     items: {item_number: number; label: string; cells: {period: string; value: number | null; origin: string}[]}[];
   };
@@ -247,6 +248,16 @@ export interface ForecastCostItemMeta {
   color: string;
 }
 
+export interface ConfirmedAnnualForecast {
+  periods: (ForecastPeriodMeta & { source_periods: string[] })[];
+  items: { item_number: number; label: string; cells: {
+    period: ForecastPeriodKey; actual: number; approved_estimate: number; total: number | null;
+    included_months: number; missing_months: number;
+  }[] }[];
+}
+
+export type ForecastCoverage = { count: number; missing: number; actual: number; estimate: number };
+
 export interface ForecastCostRow {
   itemNumber: number;
   name: string;
@@ -255,6 +266,7 @@ export interface ForecastCostRow {
   monthlyAvg: number;
   color: string;
   subLabel?: string;
+  coverage?: Partial<Record<ForecastPeriodKey, ForecastCoverage>>;
 }
 
 export type UserAccountType = 'operator' | 'tenant';

@@ -149,8 +149,7 @@ export const PromptSidebar: React.FC<PromptSidebarProps> = ({
         aidcSpecs.gpuSystemType ||
         aidcSpecs.gpuSystems?.some((g) => g.gpuSystemType || g.gpuCount) ||
         aidcSpecs.storageCapacity ||
-        aidcSpecs.diaBandwidth ||
-        aidcSpecs.marginRate)
+        aidcSpecs.diaBandwidth)
   );
 
   useEffect(() => {
@@ -337,14 +336,6 @@ export const PromptSidebar: React.FC<PromptSidebarProps> = ({
               })()}
               {aidcSpecs.storageCapacity && <span>Storage: {aidcSpecs.storageCapacity}</span>}
               {aidcSpecs.diaBandwidth && <span>DIA: {aidcSpecs.diaBandwidth}</span>}
-              {aidcSpecs.marginRate && (
-                <span>
-                  목표 마진율:{' '}
-                  {aidcSpecs.marginRate.endsWith('%')
-                    ? aidcSpecs.marginRate
-                    : `${aidcSpecs.marginRate}%`}
-                </span>
-              )}
             </div>
           </div>
         )}

@@ -14,8 +14,7 @@ export const AidcSpecsSummaryCard: React.FC<AidcSpecsSummaryCardProps> = ({
       aidcSpecs.gpuSystemType ||
       aidcSpecs.gpuSystems?.some((g) => g.gpuSystemType || g.gpuCount) ||
       aidcSpecs.storageCapacity ||
-      aidcSpecs.diaBandwidth ||
-      aidcSpecs.marginRate
+      aidcSpecs.diaBandwidth
   );
 
   if (!hasAnySpec) return null;
@@ -23,9 +22,7 @@ export const AidcSpecsSummaryCard: React.FC<AidcSpecsSummaryCardProps> = ({
   return (
     <div className="mb-8 p-5 rounded-[12px] bg-white border border-slate-200">
       <div
-        className={`grid grid-cols-1 sm:grid-cols-2 ${
-          aidcSpecs.marginRate ? 'lg:grid-cols-6' : 'lg:grid-cols-5'
-        } gap-3 text-xs`}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs"
       >
         <div className="p-2.5 rounded-[8px] bg-slate-50 border border-slate-200/80">
           <span className="block text-[11px] text-slate-500">가동 시점</span>
@@ -114,16 +111,6 @@ export const AidcSpecsSummaryCard: React.FC<AidcSpecsSummaryCardProps> = ({
             {aidcSpecs.diaBandwidth || '미입력'}
           </span>
         </div>
-        {aidcSpecs.marginRate && (
-          <div className="p-2.5 rounded-[8px] bg-slate-50 border border-slate-200/80">
-            <span className="block text-[11px] text-slate-500">목표 마진율</span>
-            <span className="font-semibold text-[#172033] tabular-nums">
-              {aidcSpecs.marginRate.endsWith('%')
-                ? aidcSpecs.marginRate
-                : `${aidcSpecs.marginRate}%`}
-            </span>
-          </div>
-        )}
       </div>
     </div>
   );

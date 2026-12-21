@@ -316,6 +316,22 @@ export const HistoryCostComparisonSection: React.FC<
   const leftLabel = `#${formatSeq(leftEntry.sequenceNumber)}`;
   const rightLabel = `#${formatSeq(rightEntry.sequenceNumber)}`;
 
+  if (leftIsTenant || rightIsTenant) {
+    const rows = [
+      ['전체 이용 기간 예상 요금', summaryStats.leftTotal, summaryStats.rightTotal],
+      ['월평균 이용 요금', summaryStats.leftMonthly, summaryStats.rightMonthly],
+    ] as const;
+    return <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-4">
+      <h4 className="font-semibold">이용 요금 비교 ({leftLabel} → {rightLabel})</h4>
+      {rows.map(([label, left, right]) => <div key={label} className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-sm">
+        <span className="font-semibold">{label}</span>
+        <span>{leftLabel}: {left == null ? '—' : formatMoney(left, 'won')}</span>
+        <span>{rightLabel}: {right == null ? '—' : formatMoney(right, 'won')}</span>
+      </div>)}
+      <p className="text-xs text-slate-500">이용 기간과 GPU 등 조건 차이를 확인해 주세요.</p>
+    </div>;
+  }
+
   return (
     <div className="space-y-5 pt-2">
       {/* Control Toolbar */}

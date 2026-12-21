@@ -63,11 +63,11 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
           <h2 className="text-base font-bold text-[#172033]">
-            서류 업로드 ({uploadedDocs.length}건)
+            표준 입력 양식 업로드 ({uploadedDocs.length}건)
           </h2>
           {uploadedDocs.length > 0 && (
             <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-              총 {uploadedDocs.length}개 문서 · 약 {totalPages}페이지 ·{' '}
+              총 {uploadedDocs.length}개 양식 ·{' '}
               {formatFileSize(totalBytes)}
             </p>
           )}
@@ -89,7 +89,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-blue-700 rounded-[8px] transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>서류 추가</span>
+            <span>{uploadedDocs.length ? '양식 교체' : '양식 선택'}</span>
           </button>
         </div>
       </div>
@@ -189,10 +189,10 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
           </div>
 
           <h3 className="text-base font-bold text-[#172033] mb-1.5 text-center">
-            PDF 파일 여러 개를 끌어다 놓거나 클릭하여 추가하세요
+            구축자용 25개 항목 표준 XLSX 한 개를 끌어다 놓거나 선택하세요
           </h3>
           <p className="text-xs text-slate-500 text-center max-w-md mb-5 leading-relaxed">
-            전력 청구서, GPU/서버 유지보수 계약서, 감가상각 내역서 등 복수의 문서를 한 번에 업로드할 수 있습니다 (파일당 최대 50MB).
+            최종 양식만 지원합니다. 기본설정 10개 행과 비용 25개 항목의 위치 및 단위를 유지해 주세요.
           </p>
 
           <button
@@ -203,7 +203,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
             }}
             className="px-5 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-[8px] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer"
           >
-            로컬 컴퓨터에서 파일 여러 개 선택
+            표준 XLSX 선택
           </button>
         </div>
       ) : (
@@ -228,7 +228,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
                       <span className="font-semibold text-emerald-700">
                         {doc.sourceType === 'preset_sample'
                           ? '표준 샘플'
-                          : '로컬 PDF'}
+                          : '표준 XLSX'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -241,7 +241,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
                         {doc.isCustomTitle ? '제목 직접 지정' : '제목 자동 지정'}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>약 {doc.pageCount}p</span>
+                      <span>XLSX</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatFileSize(doc.sizeBytes)}</span>
                     </div>
@@ -312,7 +312,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
             <div className="flex items-center gap-2.5 text-xs text-slate-600">
               <UploadCloud className="w-4 h-4 text-[#2563EB] shrink-0" />
               <span>
-                추가할 PDF가 있다면 끌어다 놓거나 <strong>서류 추가</strong>를 누르세요.
+                다른 작성본으로 교체하려면 끌어다 놓거나 <strong>양식 교체</strong>를 누르세요.
               </span>
             </div>
             <button
@@ -324,7 +324,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2563EB] bg-white border border-blue-200 rounded-[8px] hover:bg-blue-50 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>서류 추가</span>
+              <span>{uploadedDocs.length ? '양식 교체' : '양식 선택'}</span>
             </button>
           </div>
 

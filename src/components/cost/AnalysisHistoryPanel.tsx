@@ -135,7 +135,7 @@ export const AnalysisHistoryPanel: React.FC<AnalysisHistoryPanelProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              저장된 히스토리끼리 총 비용·월평균·항목별 차액 및 증감률을 비교할 수 있습니다.
+              저장된 결과의 요금을 비교할 수 있습니다.
             </p>
           </div>
         </div>

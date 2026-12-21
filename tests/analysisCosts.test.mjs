@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breakdown, money } from '../src/utils/analysisCosts.ts';
+import { annualForecast, breakdown, money } from '../src/utils/analysisCosts.ts';
 
 function fixture() {
   const periods = ['2026-09','2026-10','2027-09','2027-10'].map(period => ({period}));
@@ -58,4 +58,36 @@ test('native model periods are preserved without sample columns',()=>{
   const v=view({periods:[{period:'yMinus1'},{period:'y0'}],items:[]},true);
   assert.equal(v.monthly,false);
   assert.deepEqual(v.trend.map(p=>p.label),['가동 전','1년차']);
+});
+
+test('annual restored table reconciles to detail, preserves zero and missing, and never pads future years',()=>{
+  const data=fixture(), start='2026-10-01';
+  for (const grouped of [false,true]) for (const gpu of [false,true]) {
+    const f=annualForecast(data,start,grouped,gpu), v=view(data,true,grouped,gpu);
+    assert.deepEqual(f.periods.map(p=>p.label),['Y-1년차','Y년','Y+1년']);
+    assert.deepEqual(f.periods.map(p=>p.months),[1,2,1]);
+    assert.equal(f.totalsRow.total,v.total);
+    assert.deepEqual(f.periods.map(p=>f.totalsRow.values[p.key]),v.trend.map(p=>p.total));
+  }
+  const f=annualForecast(data,start,false,true);
+  assert.equal(f.rows[7].coverage.yPlus1.count,1);
+  assert.equal(f.rows[7].values.yPlus1,0);
+  assert.equal(f.rows[8].coverage.yPlus1.count,0);
+  assert.equal(annualForecast(data,'',false,true),null);
+});
+test('backend annual payload is used with the same grouping and coverage',()=>{
+  const data=fixture();
+  const f=annualForecast(data,'2026-10-01',false,true);
+  data.annualForecast={periods:f.periods,items:f.rows.map(r=>({item_number:r.itemNumber,label:r.name,
+    cells:f.periods.map(p=>({period:p.key,actual:r.coverage[p.key].actual,approved_estimate:r.coverage[p.key].estimate,
+      total:r.coverage[p.key].count?r.values[p.key]:null,included_months:r.coverage[p.key].count,missing_months:r.coverage[p.key].missing}))}))};
+  assert.deepEqual(annualForecast(data,'',false,true),f);
+});
+test('48 monthly model values form four annual bars Y to Y+3',()=>{
+  const periods=Array.from({length:48},(_,i)=>({period:new Date(Date.UTC(2027,i,1)).toISOString().slice(0,7)}));
+  const costs={periods,items:[{item_number:1,label:'전력료',cells:periods.map((p,i)=>({...p,origin:'approved_estimate',value:100*(1.03**Math.floor(i/12))}))}]};
+  const f=annualForecast(costs,'2027-01-01',false,true);
+  assert.deepEqual(f.periods.map(p=>p.label),['Y년','Y+1년','Y+2년','Y+3년']);
+  assert.deepEqual(f.periods.map(p=>p.months),[12,12,12,12]);
+  assert.ok(Math.abs(f.totalsRow.values.yPlus3-1200*1.03**3)<1e-8);
 });

@@ -28,7 +28,11 @@ test('mock totals are responsive, internally consistent and center-specific', ()
   assert.equal(mockTenantQuote({...base,dataCenterId:'B',gpuSystemType:'5_NVIDIA DGX GB200 NVL72'}).dataCenterId,'B');
 });
 test('rejects incompatible GPU, capacity overflow and invalid inputs', () => {
-  for (const change of [{dataCenterId:'B'}, {gpuCount:'9999999'}, {gpuCount:'0'}, {usageDuration:'61개월'}, {marginRate:'-1'}, {diaBandwidth:'abc'}]) {
+  for (const change of [{dataCenterId:'B'}, {gpuCount:'9999999'}, {gpuCount:'0'}, {usageDuration:'61개월'}, {diaBandwidth:'abc'}]) {
     assert.throws(()=>mockTenantQuote({...base,...change}));
   }
+});
+
+test('tenant markup is fixed internally, independent of obsolete user input', () => {
+  for (const marginRate of ['-1','0','20']) assert.equal(mockTenantQuote({...base,marginRate}).totalFee, mockTenantQuote(base).totalFee);
 });

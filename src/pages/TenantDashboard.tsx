@@ -1,4 +1,3 @@
-import { AnalysisCosts } from '../components/cost/AnalysisCosts';
 import React, { useEffect, useRef, useState } from 'react';
 import { formatWon, listQuotes, loadQuote, type QuoteHistory, type QuoteResult } from '../services/clientAnalysis';
 
@@ -60,22 +59,12 @@ export function TenantDashboard({ uid, estimate, onSelect, onEdit }: Props) {
           <div>월평균 이용 요금<strong className="block mt-2 text-2xl text-blue-100 tabular-nums">{currency(q.averageMonthlyFee)}</strong></div>
         </div>
       </section>
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="bg-white border border-slate-200 rounded-xl p-6">
-          <h2 className="font-bold text-lg">요금 구성</h2>
-          <div className="flex h-3 rounded-full overflow-hidden my-6 bg-slate-100" aria-hidden="true">
-            {q.totalFee > 0 && <><div className="bg-blue-600" style={{flex:q.baseCost}}/><div className="bg-teal-500" style={{flex:q.markup}}/></>}
-          </div>
-          <dl className="space-y-4 tabular-nums">
-            <div className="flex justify-between gap-2"><dt className="text-blue-700">기준 원가</dt><dd>{currency(q.baseCost)}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-teal-700">마진 금액</dt><dd>{currency(q.markup)}</dd></div>
-          </dl>
-          <p className="mt-5 border-t pt-4 text-sm text-slate-600">전체 기간의 원가에 {q.marginRate}%를 가산한 견적입니다. 월평균은 기간 총액을 {q.usageMonths}개월로 나눈 값으로, 실제 월별 청구액과 다를 수 있습니다.</p>
-        </section>
+      <div className="grid gap-5">
         <section className="bg-white border border-slate-200 rounded-xl p-6">
           <h2 className="font-bold text-lg">견적 조건</h2>
           <dl className="mt-4 divide-y divide-slate-100 text-sm">
             {[
+              ['이용 시작일', specs.commencementDate], ['이용 기간', specs.usageDuration],
               ['GPU System', specs.gpuSystemType + ' × ' + specs.gpuCount],
               ['시스템 단위', q.systemUnit], ['스토리지', specs.storageCapacity], ['전용 회선', specs.diaBandwidth],
               ['요청 IT 전력', q.requestedItKw == null ? '—' : q.requestedItKw.toLocaleString('ko-KR') + ' kW'],
@@ -85,12 +74,6 @@ export function TenantDashboard({ uid, estimate, onSelect, onEdit }: Props) {
           </dl>
         </section>
       </div>
-      {/* 견적 API는 기간 합계만 제공한다. 월별 가상 값은 생성하지 않는다. */}
-      {q.costItems?.length === 25 && <AnalysisCosts tenant key={JSON.stringify(specs)} start={specs.commencementDate} costs={{
-        periods: [{period:'사용 기간', actual:q.baseCost, approved_estimate:0, total:q.baseCost, included_items:25}],
-        items: q.costItems.map((item,i) => ({item_number:i+1, label:item.label,
-          cells:[{period:'사용 기간',value:item.amount,origin:'actual'}]})),
-      }}/>}
       <p role="status" className="text-sm text-slate-600">{estimate.notice}</p>
     </> : <p className="rounded-xl bg-white p-6">새 견적을 계산하거나 저장된 결과를 선택하세요.</p>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -98,7 +81,7 @@ export function TenantDashboard({ uid, estimate, onSelect, onEdit }: Props) {
       <h2 className="font-bold mb-3">최근 견적 이력</h2>
       {history.map(row => <button key={row.historyId} disabled={loading} onClick={() => select(row.historyId)}
         className="flex w-full flex-wrap justify-between gap-3 py-3 text-left border-t text-sm hover:text-blue-700">
-        <span>{row.title}</span><span>{new Date(row.createdAt).toLocaleDateString('ko-KR')} · 결과 보기</span>
+        <span>{row.title.replace(/\s*·\s*\d+(?:\.\d+)?%\s*$/, '')}</span><span>{new Date(row.createdAt).toLocaleDateString('ko-KR')} · 결과 보기</span>
       </button>)}
     </section>}
   </section>;

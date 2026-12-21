@@ -1,9 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PieChart } from 'lucide-react';
 import {
-  ForecastCostRow,
-  ForecastPeriodKey,
-  ForecastPeriodMeta,
   ForecastUnitMode,
 } from '../../types';
 import { formatEok, formatWon } from '../../data/costForecastData';
@@ -42,7 +39,8 @@ const DEPRECIATION_TOTAL_COLOR = '#1E293B';
 const REST_ITEMS_COLOR = '#10B981';
 
 type ChartViewMode = 'detail' | 'summary';
-type PeriodSelection = 'all' | ForecastPeriodKey;
+type PeriodSelection = string;
+type PieRow = { itemNumber: number; name: string; values: Record<string, number>; total: number; color: string };
 
 interface SliceDatum {
   key: string;
@@ -61,8 +59,8 @@ interface ArcSlice extends SliceDatum {
 }
 
 interface DepreciationRatioPieChartCardProps {
-  rows25: ForecastCostRow[];
-  periods: ForecastPeriodMeta[];
+  rows25: PieRow[];
+  periods: { key: string; label: string; months: number }[];
   unitMode: ForecastUnitMode;
   includeGpuDepreciation: boolean;
 }
@@ -131,7 +129,7 @@ export const DepreciationRatioPieChartCard: React.FC<
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodSelection>('all');
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
-  const getRowAmount = (row: ForecastCostRow | undefined): number => {
+  const getRowAmount = (row: PieRow | undefined): number => {
     if (!row) return 0;
     if (selectedPeriod === 'all') {
       return row.total > 0 ? row.total : 0;

@@ -7,7 +7,6 @@ import {
   ForecastUnitMode,
 } from '../../types';
 import {
-  FORECAST_PERIOD_KEYS,
   formatEok,
   formatWon,
   getTotalMonths,
@@ -50,6 +49,26 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
   const formatCell = (val: number) =>
     unitMode === 'won' ? formatWon(val) : formatEok(val, false);
 
+  const status = (r: ForecastCostRow, key?: ForecastPeriodKey) => {
+    if (!r.coverage) return undefined;
+    const cells = key ? [r.coverage[key]] : Object.values(r.coverage);
+    return {count:cells.reduce((n,c)=>n+(c?.count ?? 0),0), missing:cells.reduce((n,c)=>n+(c?.missing ?? 0),0),
+      actual:cells.reduce((n,c)=>n+(c?.actual ?? 0),0), estimate:cells.reduce((n,c)=>n+(c?.estimate ?? 0),0)};
+  };
+  const display = (r: ForecastCostRow, val: number, key?: ForecastPeriodKey) => {
+    const c = status(r,key);
+    if (!c) return formatCell(val);
+    if (!c.count) return <span title="미입력 또는 제외">—</span>;
+    return <span title={`입력 ${formatWon(c.actual)||'0'}원 · 승인 추정 ${formatWon(c.estimate)||'0'}원`}>
+      {c.missing>0 && <small className="text-amber-700 mr-1">일부</small>}
+      {val === 0 ? '0' : unitMode==='eok' && val<1e6 ? (val/1e8).toPrecision(3) : formatCell(val)}
+    </span>;
+  };
+  const csvValue = (r: ForecastCostRow,val:number,key?:ForecastPeriodKey) => {
+    const c=status(r,key);
+    if(c && !c.count) return '';
+    return unitMode==='won'?String(val):String(val/1e8);
+  };
   const handleExportCsv = () => {
     const headers = [
       '번호',
@@ -61,19 +80,9 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
     const escapeCsv = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
     const dataLines = [...rows, totalsRow].map((r) => {
-      const vals = FORECAST_PERIOD_KEYS.map((k) =>
-        unitMode === 'won'
-          ? String(r.values[k])
-          : (r.values[k] / 100_000_000).toFixed(2)
-      );
-      const totalStr =
-        unitMode === 'won'
-          ? String(r.total)
-          : (r.total / 100_000_000).toFixed(2);
-      const avgStr =
-        unitMode === 'won'
-          ? String(r.monthlyAvg)
-          : (r.monthlyAvg / 100_000_000).toFixed(2);
+      const vals = periods.map(p=>csvValue(r,r.values[p.key],p.key));
+      const totalStr=csvValue(r,r.total);
+      const avgStr=csvValue(r,r.monthlyAvg);
       return [
         String(r.itemNumber),
         escapeCsv(r.name),
@@ -129,6 +138,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
         </div>
       </div>
 
+      {totalsRow.coverage && <p className="px-5 py-2 text-xs text-slate-600">— 집계 없음 · 일부: 미입력/제외 포함 소계 · 월평균은 표시된 전체 개월 기준 · CSV 공란은 미확인 금액</p>}
       {/* Spreadsheet-Fidelity Matrix Table */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
@@ -271,7 +281,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                 <td className="py-2 px-3 font-semibold text-rose-900 bg-rose-50/75 group-hover:bg-rose-100/60 border-r border-slate-200 sticky left-0 z-10 whitespace-nowrap transition-colors">
                   {row.name}
                 </td>
-                {FORECAST_PERIOD_KEYS.map((periodKey) => {
+                {periods.map(({key:periodKey}) => {
                   const val = row.values[periodKey];
                   const exactWonTooltip =
                     unitMode === 'eok' && val > 0
@@ -303,7 +313,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                           className="w-full min-w-[96px] px-1.5 py-1 text-right text-xs font-mono tabular-nums text-[#172033] bg-blue-50/40 hover:bg-white focus:bg-white border border-slate-200 focus:border-[#2563EB] rounded focus:outline-none"
                         />
                       ) : (
-                        formatCell(val)
+                        display(row,val,periodKey)
                       )}
                     </td>
                   );
@@ -318,7 +328,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                     row.total === 0 ? 'text-slate-400' : 'text-[#172033]'
                   }`}
                 >
-                  {formatCell(row.total)}
+                  {display(row,row.total)}
                 </td>
                 <td
                   title={
@@ -330,7 +340,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                     row.monthlyAvg === 0 ? 'text-slate-400' : 'text-slate-700'
                   }`}
                 >
-                  {formatCell(row.monthlyAvg)}
+                  {display(row,row.monthlyAvg)}
                 </td>
               </tr>
             ))}
@@ -343,7 +353,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
               <td className="py-2.5 px-3 font-bold text-[#172033] bg-amber-300 border-r border-amber-400/70 sticky left-0 z-10 whitespace-nowrap">
                 {totalsRow.name}
               </td>
-              {FORECAST_PERIOD_KEYS.map((periodKey) => {
+              {periods.map(({key:periodKey}) => {
                 const val = totalsRow.values[periodKey];
                 return (
                   <td
@@ -355,7 +365,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                     }
                     className="py-2.5 px-2.5 text-right font-mono tabular-nums border-r border-amber-400/50 whitespace-nowrap"
                   >
-                    {formatCell(val)}
+                    {display(totalsRow,val,periodKey)}
                   </td>
                 );
               })}
@@ -367,7 +377,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                 }
                 className="py-2.5 px-2.5 text-right font-mono tabular-nums border-r border-amber-400/60 whitespace-nowrap"
               >
-                {formatCell(totalsRow.total)}
+                {display(totalsRow,totalsRow.total)}
               </td>
               <td
                 title={
@@ -377,7 +387,7 @@ export const ForecastTableCard: React.FC<ForecastTableCardProps> = ({
                 }
                 className="py-2.5 px-2.5 text-right font-mono tabular-nums whitespace-nowrap"
               >
-                {formatCell(totalsRow.monthlyAvg)}
+                {display(totalsRow,totalsRow.monthlyAvg)}
               </td>
             </tr>
           </tbody>

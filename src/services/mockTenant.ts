@@ -39,14 +39,6 @@ const centers = (['A', 'B'] as const).map(id => {
 
 export const TENANT_UI_PREVIEW = import.meta.env?.VITE_UI_PREVIEW_MOCK === 'true';
 
-// Preview-only supplier configuration. Production rates must be owned by BE.
-export function previewSupplierMarkup(centerId: 'A' | 'B'): string {
-  const raw = centerId === 'A' ? import.meta.env?.VITE_PREVIEW_CENTER_A_MARKUP : import.meta.env?.VITE_PREVIEW_CENTER_B_MARKUP;
-  const value = raw === undefined || raw.trim() === '' ? 10 : Number(raw);
-  if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error('미리보기 공급자 가산율을 확인하세요.');
-  return String(value);
-}
-
 export function mockVirtualCenters(): VirtualCenter[] {
   return structuredClone(centers);
 }
@@ -63,13 +55,12 @@ export function mockTenantQuote(input: {
   const months = parseDurationToMonths(input.usageDuration);
   const diaMatch = input.diaBandwidth.trim().match(/^(\d+(?:\.\d+)?)\s*(?:Gbps)?$/i);
   const dia = diaMatch ? Number(diaMatch[1]) : NaN;
-  const margin = Number(input.marginRate);
+  const margin = 10;
   if (!center || !gpu || !tier || !months || !Number.isInteger(months) || months > 60 ||
       !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(input.commencementDate) ||
       !/^[1-9]\d*$/.test(input.gpuCount) || !Number.isSafeInteger(count) ||
-      !Number.isFinite(dia) || dia <= 0 || !input.marginRate.trim() ||
-      !Number.isFinite(margin) || margin < 0 || margin > 100) {
-    throw new Error('센터와 지원 GPU, 양의 수량, 이용 기간(1~60개월), 스토리지, 회선 및 마진율(0~100%)을 확인하세요.');
+      !Number.isFinite(dia) || dia <= 0) {
+    throw new Error('센터와 지원 GPU, 양의 수량, 이용 기간(1~60개월), 스토리지, 회선을 확인하세요.');
   }
   const gpuKw = gpu.itKw * count;
   const requestedItKw = Math.ceil(gpuKw) + Math.ceil(gpuKw * tier.storagePowerRatio) + Math.ceil(gpuKw * tier.networkPowerRatio);
@@ -84,6 +75,6 @@ export function mockTenantQuote(input: {
   if (![baseCost, markup, totalFee, averageMonthlyFee].every(Number.isSafeInteger)) throw new Error('입력 금액 범위를 확인하세요.');
   return { dataCenterId: center.id as 'A' | 'B', dataCenterName: center.name, requestedItKw,
     allocatedShare: requestedItKw / capacityKw, baseCost, markup, totalFee, averageMonthlyFee,
-    usageMonths: months, marginRate: input.marginRate, systemUnit: gpu.unit, fxKrwPerUsd: 1300,
+    usageMonths: months, marginRate: String(margin), systemUnit: gpu.unit, fxKrwPerUsd: 1300,
     utilization: center.allocationRatio, centerItCapacityMw: center.itCapacityMw, centerUtilityMw: center.utilityMw };
 }

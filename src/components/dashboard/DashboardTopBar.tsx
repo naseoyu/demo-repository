@@ -96,7 +96,7 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
             }`}
           >
             <FilePlus2 className="w-3.5 h-3.5" />
-            <span>서류 추가 · 추가 분석</span>
+            <span>입력 양식 변경 · 다시 분석</span>
           </button>
         )}
 

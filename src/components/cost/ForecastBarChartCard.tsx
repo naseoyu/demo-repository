@@ -26,6 +26,7 @@ interface ForecastBarChartCardProps {
   yAxisUnit?: number;
   minYAxisSteps?: number;
   axisUnitLabel?: string;
+  adaptiveAxis?: boolean;
 }
 
 function formatKoreanShortValue(val: number): string {
@@ -250,7 +251,7 @@ const ChartSubPlot: React.FC<ChartSubPlotProps> = ({
               />
             ))}
 
-            <div className="relative z-10 h-full grid grid-cols-6 gap-3 sm:gap-5 px-2 sm:px-6 items-end">
+            <div className="relative z-10 h-full grid gap-3 sm:gap-5 px-2 sm:px-6 items-end" style={{gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))`}}>
               {periods.map((p) => {
                 const periodTotal = subsetTotalsRow.values[p.key] ?? 0;
                 const heightPct =
@@ -269,7 +270,7 @@ const ChartSubPlot: React.FC<ChartSubPlotProps> = ({
                   >
                     {/* Total Value Label above bar */}
                     <div className="mb-1.5 text-[10px] sm:text-[11px] font-mono font-bold text-[#172033] tabular-nums whitespace-nowrap">
-                      {formatBarTopLabel(periodTotal)}
+                      {subsetTotalsRow.coverage?.[p.key]?.count === 0 ? "—" : periodTotal === 0 && subsetTotalsRow.coverage?.[p.key]?.count ? "0" : formatBarTopLabel(periodTotal)}
                     </div>
 
                     {/* Stacked Bar (All individual items, no '기타' collapse) */}
@@ -330,7 +331,7 @@ const ChartSubPlot: React.FC<ChartSubPlotProps> = ({
         {/* X-axis labels */}
         <div className="flex gap-3 mt-2">
           <div className="w-16 shrink-0" />
-          <div className="flex-1 grid grid-cols-6 gap-3 sm:gap-5 px-2 sm:px-6 text-center">
+          <div className="flex-1 grid gap-3 sm:gap-5 px-2 sm:px-6 text-center" style={{gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))`}}>
             {periods.map((p) => (
               <div key={p.key} className="min-w-0">
                 <div className="text-xs font-bold text-[#172033] truncate">
@@ -406,6 +407,7 @@ export const ForecastBarChartCard: React.FC<ForecastBarChartCardProps> = ({
   yAxisUnit = 5_000_000_000,
   minYAxisSteps = 4,
   axisUnitLabel,
+  adaptiveAxis = false,
 }) => {
   const [filterMode, setFilterMode] = useState<ChartFilterMode>('all');
 
@@ -514,6 +516,7 @@ export const ForecastBarChartCard: React.FC<ForecastBarChartCardProps> = ({
             subsetTotalsRow={totalsRow}
             yAxisUnit={yAxisUnit}
             minYAxisSteps={minYAxisSteps}
+            useAdaptiveAxis={adaptiveAxis}
           />
         )}
 
@@ -527,6 +530,7 @@ export const ForecastBarChartCard: React.FC<ForecastBarChartCardProps> = ({
             subsetTotalsRow={over10Totals}
             yAxisUnit={yAxisUnit}
             minYAxisSteps={minYAxisSteps}
+            useAdaptiveAxis={adaptiveAxis}
           />
         )}
 
@@ -554,6 +558,7 @@ export const ForecastBarChartCard: React.FC<ForecastBarChartCardProps> = ({
                 subsetTotalsRow={over10Totals}
                 yAxisUnit={yAxisUnit}
                 minYAxisSteps={minYAxisSteps}
+            useAdaptiveAxis={adaptiveAxis}
               />
             </div>
 

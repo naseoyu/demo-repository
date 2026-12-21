@@ -1,6 +1,6 @@
 # naseoyu_DEMO — AIDC 비용 예측 Agent
 
-FE(React·TypeScript) 루트 + BE1/BE2(Python) backend 폴더. 원본 FE main 커밋 515218403f843a628a9841813a10d21352253b1a, BE feat/aidc-dashboard-038 커밋 5b7deb931cf7fa772de11d496d2bc6ff03cceb2a 기준.
+FE(React·TypeScript) 루트 + BE1/BE2(Python) backend 폴더. 최신 FE main 커밋 e53f99113f9b58e5b6cf13176599960d066d8d95, BE feat/aidc-dashboard-038 커밋 cf01a53be2af3617dfed9602ab417ee8d168e035를 통합했다. 이후 개발은 이 저장소의 main을 기준으로 한다.
 
 ## Render 무료 데모
 1. Render 대시보드 New > Blueprint에서 이 저장소를 연결한다. render.yaml이 Docker 웹 서비스(Free)를 생성하도록 설정되어 있다.
@@ -8,7 +8,10 @@ FE(React·TypeScript) 루트 + BE1/BE2(Python) backend 폴더. 원본 FE main �
 3. 배포가 끝나면 서비스 HTTPS URL의 /health를 확인한다.
 4. Google AI Studio Build에서 이 저장소를 Import from GitHub한다.
 5. AI Studio의 서버측 Secrets에 BE_API_BASE=Render HTTPS URL, DEMO_API_TOKEN=2번과 동일한 비밀값을 지정한다. VITE_UI_PREVIEW_MOCK=false(기본값).
-6. FE는 Node 서버의 /v1 프록시를 통해 BE로 요청한다. 원본 FE와 BE의 비용 계산 및 업로드 로직은 변경하지 않았다.
+6. FE는 Node 서버의 /v1 프록시를 통해 BE로 요청한다. DEMO_API_TOKEN과 BE_API_BASE는 서버측 Secrets에만 설정한다. 브라우저 코드·VITE_*·공개 GitHub 파일에는 토큰을 추가하지 않는다.
+7. AI Studio 미리보기에서 게스트로 A/B센터 조회 및 비용 분석을 확인한다. Cloud Run 공개 배포는 별도 결제 계정 및 사용량 요금이 발생할 수 있으므로 무료 테스트와 구분한다.
+
+진단: Render의 /health(토큰 불필요), FE의 /api/health, FE의 /v1/usage/centers(서버 프록시를 통한 토큰 검증)를 확인한다. Render의 /v1/usage/centers에 토큰 없이 접근하면 403이 정상이다.
 
 LLM_MODE=auto: OpenAI 키·모델을 설정하면 실제 LLM을 쓰며, 미설정 시 계산·서류 추출·Agent 정형 리포트는 실제 처리하되 LLM 생성은 템플릿/Mock을 사용한다. Render 서버 설정에 OPENAI_API_KEY와 OPENAI_MODEL을 추가할 수 있다. 키는 코드에 커밋하지 않는다.
 
@@ -59,23 +62,22 @@ BE 주소가 다르면 .env.example을 .env로 복사해 BE_API_BASE를 바꿉�
 | GPU System 개수 | 12 |
 | Storage 구축 용량 | 표준형 권장 스토리지 필요량 |
 | 인터넷전용회선(DIA) | 10 Gbps |
-| 목표 마진율(%) | 10 |
 
 4. **이용 요금 계산**을 누릅니다.
 
-정상 결과: 예상 총액 **2,621,034,464원**, 월평균 **218,419,539원** (기준 원가 2,382,758,604원 + 가산 238,275,860원)
+정상 결과: 총 이용요금과 월평균 이용요금이 표시된다. 공급자 가산율은 내부 10%로 적용하며 이용자에게 원가·마진 상세는 표시하지 않는다.
 
 ### 데모 B: 구축·운영자 비용 분석
 서류 없이 가상 센터로 진행합니다. 데모 A에 이어서 할 때는 페이지를 새로고침합니다.
 
 1. **분석 시작하기**를 누르고 **구축·운영자** 카드를 고른 뒤 **서류 업로드로 이동**을 누릅니다.
 2. **A센터 (공기냉각)** 을 고릅니다. 나머지 조건은 자동으로 채워집니다.
-3. GPU System 개수만 **12**로 바꾸고 **가상 센터 비용 분석 시작**을 누릅니다.
+3. GPU System 개수는 **12**, 분석 기간은 **48개월**로 설정하고 **가상 센터 비용 분석 시작**을 누릅니다.
 4. 25개 항목의 추정값을 확인합니다. **추정 근거 보기**에서 계산 근거를 볼 수 있습니다.
 5. 맨 아래 **선택 내용을 확인했습니다**를 체크하고 **분석 진행**을 누릅니다. 체크해야 버튼이 켜집니다.
 6. 리포트가 나오면 **대시보드로 이동**을 누릅니다.
 
-정상 결과: 포함 비용 합계 **6,665,914,139원**, 추정값 25개 항목 반영, 최대 지출 항목은 GPU 시스템 감가상각비(70.1%)
+정상 결과: 가동 전(Y-1, 해당 시)과 가동 후 Y~Y+3년의 비용 전망, 25개/12개 항목별 연차 비용표·누적 막대그래프, GPU 감가상각비 원형 및 월별 전력료 추이를 표시한다. 실측값이 아니라 기준 모델에서 계산하고 승인한 추정 금액이다. 실제 서류 분석은 최종 구축자용 XLSX(기본설정 A12:F21, 25개 비용행 A5:H29)만 지원한다.
 
 ### 문제가 생기면
 | 증상 | 확인할 것 |

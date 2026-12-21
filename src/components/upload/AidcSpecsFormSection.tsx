@@ -1,5 +1,4 @@
 import React from 'react';
-import { TENANT_UI_PREVIEW } from '../../services/mockTenant';
 import { Server } from 'lucide-react';
 import {
   GPU_SYSTEM_CATALOG_BY_ID,
@@ -26,7 +25,6 @@ const DIA_BANDWIDTH_PRESETS = [
   '100 Gbps',
   '400 Gbps',
 ];
-const MARGIN_RATE_PRESETS = ['5', '10', '15', '20'];
 
 interface AidcSpecsFormSectionProps {
   aidcSpecs: AidcProjectSpecs;
@@ -656,55 +654,6 @@ export const AidcSpecsFormSection: React.FC<AidcSpecsFormSectionProps> = ({
           </div>
         </div>
 
-        {/* 6. 목표 마진율 입력 (GPU·센터 이용자 전용) */}
-        {isTenant && !TENANT_UI_PREVIEW && (
-          <div>
-            <label
-              htmlFor="aidc-margin-rate"
-              className="block text-xs font-semibold text-[#172033] mb-2"
-            >
-              6. 목표 마진율(%)을 입력하시오.
-            </label>
-            <div className="relative">
-              <input
-                id="aidc-margin-rate"
-                type="text"
-                inputMode="decimal"
-                value={aidcSpecs.marginRate ?? ''}
-                onChange={(e) => {
-                  const cleaned = e.target.value
-                    .replace(/[^0-9.]/g, '')
-                    .replace(/(\..*)\./g, '$1');
-                  onUpdateSpec('marginRate', cleaned);
-                }}
-                placeholder="원가 기준(원가 × (1 + 마진율))"
-                className="w-full pl-3.5 pr-10 py-2.5 text-sm text-[#172033] bg-slate-50 border border-slate-200 rounded-[10px] focus:outline-none focus:bg-white focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] placeholder:text-slate-400 tabular-nums"
-              />
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
-                %
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {MARGIN_RATE_PRESETS.map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  onClick={() => onUpdateSpec('marginRate', rate)}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-[6px] border transition-colors cursor-pointer tabular-nums ${
-                    aidcSpecs.marginRate === rate
-                      ? 'bg-blue-50 text-[#2563EB] border-blue-200 font-semibold'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {rate}%
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] text-slate-500 leading-relaxed">
-              ※ GPU·센터 이용자의 예상 이용요금 산정 시 원가에 반영할 목표 마진율(%)을 입력해 주세요.
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );

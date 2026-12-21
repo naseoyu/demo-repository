@@ -86,6 +86,7 @@ function toDashboardResult(saved: any): CustomAnalysisResult {
       ...(r.metadata?.cost_structure?.per_period?.length && r.metadata?.items?.length ? {
         costs: {
           scopeTotals: r.metadata.cost_structure.scope_totals,
+          annualForecast: r.metadata.annual_forecast,
           periods: r.metadata.cost_structure.per_period,
           items: r.metadata.items.map(({item_number, label, cells}: any) => ({
             item_number, label, cells: cells.map(({period, value, origin}: any) => ({period, value, origin})),

@@ -259,6 +259,10 @@ export function computeTotalsRow(
     total,
     monthlyAvg,
     color: '#172033',
+    ...(rows.some(r=>r.coverage) ? {coverage:Object.fromEntries(periods.map(p=>[p.key,rows.reduce((a,r)=>{
+      const c=r.coverage?.[p.key];
+      return c ? {count:a.count+c.count,missing:a.missing+c.missing,actual:a.actual+c.actual,estimate:a.estimate+c.estimate} : a;
+    },{count:0,missing:0,actual:0,estimate:0})]))} : {}),
   };
 }
 

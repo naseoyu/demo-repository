@@ -88,7 +88,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
 
   const handleDownloadReport = () => {
     if (!analysisResult) return;
-    const content = ['UI 미리보기 (Mock) — 실제 백엔드 계산 결과가 아닙니다.', analysisTitle, analysisResult.executiveSummary].join('\n\n');
+    const content = ['UI 미리보기 (Mock) — 실제 백엔드 계산 결과가 아닙니다.', analysisTitle, isTenantView && tenantSummary ? `전체 이용 기간 예상 요금: ${won(tenantSummary.totalFee)}\n월평균 예상 요금: ${won(tenantSummary.averageMonthlyFee)}` : analysisResult.executiveSummary].join('\n\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF', content], {type: 'text/plain;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = url;
@@ -156,14 +156,6 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
         : '이용 조건 미입력'
       : `${TIMEFRAME_LABELS[timeframe]} · ${FOCUS_LABELS[focusArea]}`);
 
-  const markupRatio =
-    tenantSummary && tenantSummary.totalFee > 0
-      ? Math.max(
-          0,
-          Math.min(100, (tenantSummary.markup / tenantSummary.totalFee) * 100)
-        )
-      : 0;
-
   return (
     <div className="w-full min-h-full bg-slate-50 py-10 px-6 lg:px-10">
       <div className="max-w-[1280px] mx-auto">
@@ -225,7 +217,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
             role="status"
             className="mb-6 rounded-[12px] border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 leading-relaxed"
           >
-            <strong className="font-bold">UI 미리보기 (Mock)</strong> · 예시 견적 및 비율 배분 전망이며 실제 백엔드 계산 결과가 아닙니다. 공급자 가산율은 미리보기용 설정값입니다.
+            <strong className="font-bold">UI 미리보기 (Mock)</strong> · 예시 견적이며 실제 백엔드 계산 결과가 아닙니다.
           </div>
         )}
         {isTenantView && tenantQuoteWarning && (
@@ -250,7 +242,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
                   {won(tenantSummary.totalFee)}
                 </p>
                 <p className="text-[11px] text-blue-100 mt-1.5">
-                  {aidcSpecs.usageDuration || '선택 기간'} 기준 · 예상 원가 + 공급자 가산액
+                  {aidcSpecs.usageDuration || '선택 기간'} 기준 · 예상 이용 요금
                 </p>
               </div>
               <div className="rounded-[12px] bg-slate-50 border border-slate-200 p-5">
@@ -264,53 +256,11 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between text-xs font-semibold text-[#172033] mb-2">
-                <span>예상 요금 구성 비율</span>
-                <span className="font-mono text-slate-500 tabular-nums">
-                  원가 {(100 - markupRatio).toFixed(1)}% · 가산액 {markupRatio.toFixed(1)}%
-                </span>
-              </div>
-              <div
-                className="flex w-full h-3.5 rounded-full overflow-hidden bg-slate-100"
-                role="img"
-                aria-label={`원가 ${won(tenantSummary.baseCost)}, 공급자 가산액 ${won(tenantSummary.markup)}`}
-              >
-                <div className="bg-[#2563EB]" style={{ width: `${100 - markupRatio}%` }} />
-                <div className="bg-slate-400" style={{ width: `${markupRatio}%` }} />
-              </div>
-              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs">
-                <div className="p-3 rounded-[8px] bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                  <dt className="text-slate-600 flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-[#2563EB]" />
-                    <span>예상 원가</span>
-                  </dt>
-                  <dd className="font-mono font-bold text-[#172033] tabular-nums">
-                    {won(tenantSummary.baseCost)}
-                  </dd>
-                </div>
-                <div className="p-3 rounded-[8px] bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                  <dt className="text-slate-600 flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-slate-400" />
-                    <span>공급자 가산액{tenantSummary.isPreview ? ' (예시)' : ''}</span>
-                  </dt>
-                  <dd className="font-mono font-bold text-[#172033] tabular-nums">
-                    {won(tenantSummary.markup)}
-                  </dd>
-                </div>
-                <div className="p-3 rounded-[8px] bg-blue-50/70 border border-blue-200/80 flex items-center justify-between gap-2">
-                  <dt className="font-semibold text-[#172033]">예상 총 이용 요금</dt>
-                  <dd className="font-mono font-bold text-[#2563EB] tabular-nums">
-                    {won(tenantSummary.totalFee)}
-                  </dd>
-                </div>
-              </dl>
-            </div>
           </section>
         )}
 
         {/* 분석 결과 요약 */}
-        <AnalysisResultSummary analysisResult={analysisResult} isTenant={isTenantView} />
+        {!isTenantView && <AnalysisResultSummary analysisResult={analysisResult} />}
 
         {/* Empty-state CTA for tenants before calculating their first quote */}
         {isTenantView && !analysisResult && (
@@ -323,7 +273,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
                 이용 조건을 입력하고 예상 비용 대시보드를 생성하세요
               </h3>
               <p className="text-xs text-slate-500">
-                가상 데이터센터와 GPU 사양, 사용 기간, 스토리지, 전용 회선을 입력하면 25개 항목 기반 분석 대시보드와 히스토리가 자동 저장됩니다.
+                가상 데이터센터와 GPU 사양, 사용 기간, 스토리지, 전용 회선을 입력하면 예상 이용 요금과 월평균 요금이 계산됩니다.
               </p>
             </div>
             <button
@@ -338,7 +288,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
         )}
 
         {/* [BE1 연동] Agent 자연어 리포트 (실제 값 / 승인 추정값 구분) */}
-        {analysisResult?.be1Report && (
+        {!isTenantView && analysisResult?.be1Report && (
           <div className="card-enterprise p-6 sm:p-8 mb-8 bg-white">
             <h3 className="text-base font-bold text-[#172033] mb-4">{analysisResult.be1Report.title}</h3>
             <ReportBlocks blocks={analysisResult.be1Report.blocks} />
@@ -346,7 +296,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
         )}
 
         {/* 25-Item & 12-Item Annual Cost Forecast Tables & Bar Charts (Won / Eok) */}
-        {(!isTenantView || analysisResult?.forecast25Data?.hasExtractedForecast) && (
+        {!isTenantView && (
           <CostForecastSection
             extractedForecast={analysisResult?.forecast25Data}
             uploadedDocs={uploadedDocs}
@@ -358,7 +308,7 @@ export const TenantMockDashboard: React.FC<DashboardPreviewPageProps> = ({
         )}
 
         {/* Notice of Strict Data Integrity Policy */}
-        <DataIntegrityNotice />
+        {!isTenantView && <DataIntegrityNotice />}
       </div>
     </div>
   );

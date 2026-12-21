@@ -112,7 +112,7 @@ export const DashboardPreviewPage: React.FC<DashboardPreviewPageProps> = ({
           virtualCenterLabel={aidcSpecs.dataCenterId ? `${aidcSpecs.dataCenterId}센터 (${aidcSpecs.dataCenterId === "A" ? "공기냉각" : "액체냉각"}) 모델 추정` : undefined}
           showAdditionalPanel={showAdditionalPanel}
           historyCount={analysisHistory.length}
-          onToggleAdditionalPanel={() => setShowAdditionalPanel((v) => !v)}
+          onToggleAdditionalPanel={onEditRequest}
           onScrollToHistory={scrollToHistory}
           onDownloadReport={handleDownloadReport}
           onEditRequest={onEditRequest}

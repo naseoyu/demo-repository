@@ -1,5 +1,5 @@
-import type { Be1AnalysisReport } from '../types/cost';
-import { FORECAST_12_ITEMS_META } from '../data/costForecastData.ts';
+import type { Be1AnalysisReport, ForecastCostRow, ForecastPeriodKey, ForecastCoverage, ConfirmedAnnualForecast } from '../types/cost';
+import { FORECAST_12_ITEMS_META, FORECAST_25_ITEMS_META, FORECAST_PERIOD_KEYS, computeTotalsRow } from '../data/costForecastData.ts';
 
 export type Costs = NonNullable<Be1AnalysisReport['costs']>;
 type Cell = Costs['items'][number]['cells'][number];
@@ -76,4 +76,67 @@ export function money(value: number, eok: boolean) {
   if (!eok) return Math.round(value).toLocaleString('ko-KR') + '원';
   if (value > 0 && value < 10000) return '<0.0001억 원';
   return (value/1e8).toLocaleString('ko-KR', {maximumFractionDigits:4}) + '억 원';
+}
+
+
+// Older saved reports contain the same confirmed monthly cells, but not the new BE annual payload.
+export function annualForecast(costs: Costs, start: string, grouped: boolean, includeGPU: boolean) {
+  let forecast: ConfirmedAnnualForecast | null | undefined = costs.annualForecast;
+  if (!forecast) {
+    const anchor = start.slice(0,7);
+    const keys = costs.periods.map(p=>p.period);
+    if (!isMonth(anchor) || !keys.length || !keys.every(isMonth)) return null;
+    const buckets = new Map<ForecastPeriodKey,string[]>();
+    for (const key of keys) {
+      const delta = monthNumber(key) - monthNumber(anchor);
+      const n = Math.floor(delta/12);
+      const k = (delta < 0 ? 'yMinus1' : n === 0 ? 'y0' : 'yPlus'+n) as ForecastPeriodKey;
+      if (!FORECAST_PERIOD_KEYS.includes(k)) return null;
+      if (!buckets.has(k)) buckets.set(k,[]);
+      buckets.get(k)!.push(key);
+    }
+    const periods = [...buckets].map(([key, months]) => {
+      const sorted = [...months].sort(), first = sorted[0], last = sorted[sorted.length-1];
+      const days = new Date(Date.UTC(Number(last.slice(0,4)), Number(last.slice(5,7)), 0)).getUTCDate();
+      const label = key === 'yMinus1'?'Y-1년차':key === 'y0'?'Y년':key.replace('yPlus','Y+')+'년';
+      return {key,label,startDate:first+'-01',endDate:last+'-'+days,months:months.length,source_periods:months};
+    });
+    forecast = {periods,items:costs.items.map(item=>({
+      item_number:item.item_number,label:item.label,cells:periods.map(p=>{
+        const a=amount(p.source_periods.map(key=>item.cells.find(c=>c.period===key) ??
+          {period:key,value:null,origin:'missing_unavailable'}));
+        return {period:p.key,actual:a.actual,approved_estimate:a.estimate,total:a.count?a.total:null,
+          included_months:a.count,missing_months:a.missing};
+      }),
+    }))};
+  }
+  const {periods,items}=forecast;
+  if (!periods.length) return null;
+  const groups = grouped ? FORECAST_12_ITEMS_META : items.map(item => ({
+    itemNumber:item.item_number,name:item.label,
+    color:FORECAST_25_ITEMS_META.find(m=>m.itemNumber===item.item_number)?.color ?? '#64748b',
+    source25Numbers:[item.item_number],
+  }));
+  const byId=new Map(items.map(item=>[item.item_number,item]));
+  const rows:ForecastCostRow[]=groups.flatMap(g=>{
+    const ids=g.source25Numbers.filter(n=>includeGPU||n!==6);
+    if (!ids.length) return [];
+    const values=Object.fromEntries(FORECAST_PERIOD_KEYS.map(k=>[k,0])) as ForecastCostRow['values'];
+    const coverage:ForecastCostRow['coverage']={};
+    for (const p of periods) {
+      const a:ForecastCoverage={count:0,missing:0,actual:0,estimate:0};
+      for(const id of ids) {
+        const c=byId.get(id)?.cells.find(c=>c.period===p.key);
+        if(!c) { a.missing+=p.months; continue; }
+        a.count+=c.included_months; a.missing+=c.missing_months;
+        a.actual+=c.actual; a.estimate+=c.approved_estimate;
+      }
+      coverage[p.key]=a;
+      values[p.key]=a.actual+a.estimate;
+    }
+    const total=periods.reduce((n,p)=>n+values[p.key],0);
+    const months=periods.reduce((n,p)=>n+p.months,0);
+    return [{itemNumber:g.itemNumber,name:g.name,color:g.color,values,total,monthlyAvg:months?Math.round(total/months):0,coverage}];
+  });
+  return {periods,rows,totalsRow:computeTotalsRow(rows,periods)};
 }
