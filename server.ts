@@ -58,6 +58,8 @@ async function startServer() {
   const app = express();
   // [BE1 연동] JSON 파서보다 먼저 등록해야 multipart/JSON 본문을 그대로 전달할 수 있다
   for (const p of BE_PROXY_PATHS) app.use(p, proxyToBackend);
+  // Render readiness uses the real Python API's health check.
+  app.get('/health', proxyToBackend);
   app.use(express.json({ limit: '50mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
