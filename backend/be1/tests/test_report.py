@@ -59,7 +59,7 @@ def test_savings_suggestions_are_qualitative_only():
     assert r["savings_suggestions"]
     assert all(s["quantified"] is False for s in r["savings_suggestions"])
     text = r["report"]["text"]
-    assert "정량적인 절감액은 제시하지 않고" in text
+    assert "정성적 개선 방향" in text
     assert all(item in text for item in ADDITIONAL_DATA)
 
 
