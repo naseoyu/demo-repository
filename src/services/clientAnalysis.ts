@@ -139,7 +139,7 @@ export function specsPayload(specs: AidcProjectSpecs, datacenterName?: string) {
     gpuCount: specs.gpuCount || undefined,
     gpuSystems: gpuSystemsPayload.length > 0 ? gpuSystemsPayload : undefined,
     storageCapacity: specs.storageCapacity || undefined,
-    diaBandwidth: specs.diaBandwidth || undefined,
+    diaBandwidth: specs.diaBandwidth?.trim() || undefined,
     // 운영자 서류 분석에는 복원된 이용자 마진율을 전송하지 않는다.
   };
 }
@@ -215,6 +215,7 @@ export function computeIntakeSignature(
 }
 
 export interface Be1IntakeCheckState {
+  pendingInputs?: string[];
   status: 'idle' | 'checking' | 'verified' | 'blocked' | 'error';
   signature: string | null;
   preview: Be1Preview | null;

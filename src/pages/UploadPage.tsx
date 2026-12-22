@@ -138,6 +138,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
     return () => controller.abort();
   }, [isTenant, isOperator, centerRetry]);
   const selectedCenter = centers.find(center => center.id === aidcSpecs.dataCenterId);
+  const waitingForInputs = isOperator && !aidcSpecs.dataCenterId && Boolean(be1IntakeState.pendingInputs);
   const isVirtualOperator = isOperator && Boolean(aidcSpecs.dataCenterId);
   const selectCenter = (center: VirtualCenter) => {
     if (aidcSpecs.dataCenterId === center.id) return;
@@ -488,7 +489,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         />
 
         {/* Security / Privacy Notice */}
-        <UploadSecurityNotice />
+        {isOperator && !isVirtualOperator && <UploadSecurityNotice />}
 
         </>}
         {/* Action Footer */}
@@ -504,7 +505,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           {!isTenant && <button
             type="button"
             onClick={onStartAnalysis}
-            disabled={(!isVirtualOperator && uploadedDocs.length === 0) || (isVirtualOperator && (!selectedCenter || centersLoading || Boolean(centersError))) || be1IntakeState.status === 'checking'}
+            disabled={waitingForInputs || (!isVirtualOperator && uploadedDocs.length === 0) || (isVirtualOperator && (!selectedCenter || centersLoading || Boolean(centersError))) || be1IntakeState.status === 'checking'}
             className={`flex items-center gap-2 px-8 py-3.5 text-sm font-semibold rounded-[12px] transition-all ${
               (isVirtualOperator || uploadedDocs.length > 0)
                 ? 'bg-[#2563EB] text-white hover:bg-blue-700 shadow-xs cursor-pointer'
@@ -512,7 +513,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             }`}
           >
             <span>
-              {be1IntakeState.status === 'checking' ? '서류 확인 중…' : isVirtualOperator ? '가상 센터 비용 분석 시작' : uploadedDocs.length > 0
+              {waitingForInputs ? '필수 조건을 입력하세요' : be1IntakeState.status === 'checking' ? '서류 확인 중…' : isVirtualOperator ? '가상 센터 비용 분석 시작' : uploadedDocs.length > 0
                 ? `${uploadedDocs.length}건 서류 맞춤 분석 시작`
                 : '서류를 먼저 업로드하세요'}
             </span>

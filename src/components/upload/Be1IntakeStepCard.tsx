@@ -138,7 +138,7 @@ export const Be1IntakeStepCard: React.FC<Be1IntakeStepCardProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0 ml-auto">
-                {hasDocs && step1Phase !== 'checking' && (
+                {hasDocs && !be1IntakeState.pendingInputs && step1Phase !== 'checking' && (
                   <button
                     type="button"
                     onClick={onCheckIntake}
@@ -185,7 +185,9 @@ export const Be1IntakeStepCard: React.FC<Be1IntakeStepCardProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              표준 XLSX를 업로드하면 25개 비용 항목을 읽고 입력 금액과 추정이 필요한 항목을 구분합니다.
+              {be1IntakeState.pendingInputs
+                ? `${be1IntakeState.pendingInputs.join(', ')} 항목을 입력하면 서류를 자동으로 확인합니다.`
+                : '표준 XLSX의 비용 항목 25개를 읽고 입력 금액과 추정이 필요한 항목을 구분합니다.'}
             </p>
 
             {step1Phase === 'error' && be1IntakeState.errorMessage && (

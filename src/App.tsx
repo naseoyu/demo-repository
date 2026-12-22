@@ -27,6 +27,7 @@ import { SAMPLE_DATA_CENTER_PRESETS } from './data/costTaxonomyData';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
+import { missingOperatorInputs } from './utils/operatorInputs';
 import { PromptSidebar } from './components/llm/PromptSidebar';
 import { LandingPage } from './pages/LandingPage';
 import { UploadPage } from './pages/UploadPage';
@@ -151,7 +152,6 @@ export default function App() {
   const syncedEntrySignaturesRef = useRef<Map<string, string>>(new Map());
   const prevAuthUidRef = useRef<string | null>(null);
   const intakeAbortRef = useRef<AbortController | null>(null);
-  const lastAutoDocKeyRef = useRef<string>('');
 
   useEffect(() => {
     const matched = analysisHistory.find((e) => e.runKey === analysisRunKey);
@@ -703,7 +703,7 @@ export default function App() {
           checkedAt: new Date().toISOString(),
         });
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         const body = err instanceof Be1RequestError ? err.body : null;
         setBe1IntakeState({
           status: 'error',
@@ -721,43 +721,29 @@ export default function App() {
   );
 
   useEffect(() => {
-    // 계정 전환 또는 이력 복원 시 이용자 서류가 자동으로 운영자 분석에 전송되지 않게 한다.
-    if (effectiveAccountType !== 'operator' || aidcSpecs.dataCenterId) {
-      intakeAbortRef.current?.abort();
-      lastAutoDocKeyRef.current = '';
+    intakeAbortRef.current?.abort();
+    if (effectiveAccountType !== 'operator' || aidcSpecs.dataCenterId ||
+        !uploadedDocs.some(doc => doc.base64Data)) {
       setBe1IntakeState(INITIAL_BE1_INTAKE_STATE);
       return;
     }
-    const docKey = uploadedDocs
-      .map(
-        (d) =>
-          `${d.id}:${d.originalFileName || d.name}:${d.sizeBytes}:${d.base64Data ? d.base64Data.length : 0}`
-      )
-      .join('|');
-
-    if (docKey === lastAutoDocKeyRef.current) return;
-    lastAutoDocKeyRef.current = docKey;
-
     setBe1AnalysisState(INITIAL_BE1_ANALYSIS_STATE);
-
-    if (uploadedDocs.length === 0) {
-      intakeAbortRef.current?.abort();
-      setBe1IntakeState(INITIAL_BE1_INTAKE_STATE);
+    const missing = missingOperatorInputs(aidcSpecs);
+    if (missing.length) {
+      setBe1IntakeState({ ...INITIAL_BE1_INTAKE_STATE, pendingInputs: missing });
       return;
     }
-
-    const hasFileContent = uploadedDocs.some((d) => Boolean(d.base64Data));
-    if (hasFileContent) {
-      void runBackendIntakeCheck(uploadedDocs, aidcSpecs, analysisTitle);
-    } else {
+    // 입력 도중 이전 결과가 표시되거나 같은 서류가 연속 전송되지 않도록 한다.
+    setBe1IntakeState({ ...INITIAL_BE1_INTAKE_STATE, status: 'checking' });
+    const timer = window.setTimeout(() => void runBackendIntakeCheck(), 500);
+    return () => {
+      window.clearTimeout(timer);
       intakeAbortRef.current?.abort();
-      setBe1IntakeState(INITIAL_BE1_INTAKE_STATE);
-    }
+    };
   }, [uploadedDocs, aidcSpecs, analysisTitle, runBackendIntakeCheck, effectiveAccountType]);
 
   const resetWorkspaceState = useCallback(() => {
     intakeAbortRef.current?.abort();
-    lastAutoDocKeyRef.current = '';
     setUploadedDocs([]);
     setAnalysisTitle('');
     setAnalysisRequest('');
@@ -896,7 +882,6 @@ export default function App() {
 
   const handleNewAnalysis = () => {
     intakeAbortRef.current?.abort();
-    lastAutoDocKeyRef.current = '';
     setUploadedDocs([]);
     setAnalysisTitle('');
     setAnalysisRequest('');
@@ -959,6 +944,8 @@ export default function App() {
     currentPage === 'analysis_loading' ||
     currentPage === 'dashboard_preview';
 
+  const virtualOperator = effectiveAccountType === 'operator' && Boolean(aidcSpecs.dataCenterId);
+  const currentTitle = virtualOperator ? `${aidcSpecs.dataCenterId}센터 가상 시뮬레이션` : analysisTitle;
   const activeDocs =
     aidcSpecs.dataCenterId ? [] : uploadedDocs.length > 0 ? uploadedDocs : getDefaultDocs();
 
@@ -1019,8 +1006,8 @@ export default function App() {
           <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
             <PromptSidebar
               currentPage={currentPage}
-              uploadedDocs={uploadedDocs}
-              analysisTitle={analysisTitle}
+              uploadedDocs={virtualOperator ? [] : uploadedDocs}
+              analysisTitle={currentTitle}
               analysisRequest={analysisRequest}
               requestMemo={requestMemo}
               aidcSpecs={aidcSpecs}
@@ -1081,9 +1068,9 @@ export default function App() {
                 )}
                 <MissingCostSelectionModal
                   open={isBe1ModalOpen}
-                  docs={uploadedDocs}
+                  docs={virtualOperator ? [] : uploadedDocs}
                   specs={aidcSpecs}
-                  analysisTitle={analysisTitle}
+                  analysisTitle={currentTitle}
                   verifiedPreview={
                     be1IntakeState.signature !== null &&
                     be1IntakeState.signature ===
@@ -1154,7 +1141,7 @@ export default function App() {
                 {currentPage === 'dashboard_preview' && !tenantOwner && analysisResult && (
                   <DashboardPreviewPage
                     uploadedDocs={activeDocs}
-                    analysisTitle={analysisTitle}
+                    analysisTitle={currentTitle}
                     analysisRequest={analysisRequest}
                     requestMemo={requestMemo}
                     timeframe={timeframe}

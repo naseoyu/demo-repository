@@ -41,10 +41,10 @@ http://127.0.0.1:8010/health 에서 `"status":"ok"`가 보이면 정상입니다
 
 ### 2) FE (터미널 2)
 ```bash
-npm install --legacy-peer-deps
+npm install
 npm run dev
 ```
-`--legacy-peer-deps`가 없으면 esbuild와 vite 버전 충돌(ERESOLVE)로 설치가 멈춥니다.
+표준 XLSX를 먼저 올리면 필수 조건을 입력할 때까지 대기합니다. 조건을 변경하면 같은 파일을 자동으로 다시 검사합니다.
 
 브라우저에서 http://localhost:3000 을 엽니다. 종료는 각 터미널에서 Ctrl+C입니다. 두 번째 실행부터는 설치 명령을 건너뜁니다.
 
