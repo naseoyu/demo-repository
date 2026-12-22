@@ -352,7 +352,7 @@ def build_report(ds: ConfirmedDataset, q: dict, cs: dict, ts_meta: dict, ts: dic
             lines.append(f"  - {d['decision']}: {d['reason']}")
     for r in recs:
         lines.append(f"- {r['title']}: {r['details']['reason']} → {r['details']['action']}")
-    lines.append("- 절감 금액은 근거 데이터(단가 협상안, 대체 설비 견적 등)가 없어 산출하지 않았습니다.")
+    lines.append("- 위 제안은 비용 비중과 분석 결과에 기반한 정성적 개선 방향입니다. 대안별 단가·사용량·설비 견적을 확보한 후 절감 효과를 정량 평가할 수 있습니다.")
     blocks.append({"id": "s5-recommendations", "text": "\n".join(lines), "evidence_refs": ["recommendations"]})
 
     top = cs["per_item"][0] if cs["per_item"] else None
